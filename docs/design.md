@@ -17,13 +17,23 @@ Rejected: Booking (police mugshot) and Board (split-flap departures). Labs and s
 - No other fonts. No Inter, no system-ui as a visible face.
 - Labels are Courier Prime 13px, uppercase, letter-spacing .1em, in Carbon.
 
-### Cabin chrome (header plates, counter strip, scan status, buttons)
-- The persistent UI around the paper uses **Fraunces** (soft serif, 600, `SOFT 100`); option b puts the
-  site title in **Mountains of Christmas** 700. Paper, letter and typewriter text keep Special Elite / Courier Prime.
-- Three looks, picked by `html[data-chrome]` (`?chrome=a|b|c` to preview, default **a** until Miko picks):
-  a Felt (cranberry `#7D1F27`, cream stitching `#F8ECD2`), b Gingerbread (brown `#8B4A22`, white icing),
-  c Gift tag (cream `#F7EFDC`, evergreen `#1E4D36`, red string). Primary button filled, secondary outlined.
-- All fonts are vendored as Latin-subset woff2 in `app/static/fonts/` with their licences. No font CDN.
+### Chrome (Gingerbread) and navigation
+- The only persistent chrome is the counter strip (sponsor story): small Fraunces 600 on a gingerbread pill
+  (`#8B4A22`, white icing border `#FFF8EC`, numbers `#FFE3A3`), bottom-left on desktop, top on phones.
+  The scan status pill uses the same style while a scan runs. No title plate, no floating nav.
+- Navigation lives in the scene as plain links on the paper: the landing sign has "View the leaderboard";
+  waiting, verdict, card and leaderboard all have "Check someone else"; the verdict header has "Share your
+  verdict" and the owner link; the leaderboard card beside the letter links to the full board. Flat and
+  phone show the same links inline.
+- Buttons: gingerbread pill (primary) and icing pill with brown text (secondary). Fraunces 600.
+- Fonts are vendored as Latin-subset woff2 in `app/static/fonts/` with their licences. No font CDN.
+
+### Landing night and intro
+- Base: dim cool moonlight (hemi `#7D93C4` 0.5, moon 0.75), sky/fog `#070E1B`. Warmth comes only from windows,
+  lamps and six torches (two by the sign, four along the path); two real point lights, the rest is
+  additive glow sprites and warm pools on the snow.
+- Loading: black screen, a 2px bar at the top labelled "Loading". First visit of a session to `/`: bar fades,
+  black holds, the night fades in, torches catch one by one (~2.5 s). Other pages and later visits: short fade, lit.
 
 ## Colour (named, nothing else)
 

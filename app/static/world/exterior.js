@@ -231,5 +231,84 @@ export function buildExterior(scene) {
     return meshes;
   })();
 
-  return { shell, board, rocks, signCanvas, signTex, mats: M, porchLamps, half, H, trees };
+  const torches = makeTorches(scene, board, M, porchLamps);
+  return { shell, board, rocks, signCanvas, signTex, mats: M, porchLamps, half, H, trees, torches };
+}
+
+// Torches and warm pools of light on the snow. Two real point lights; flames, glows and pools are additive
+// sprites and decals, so phones pay for almost nothing. ignite() lights them in a stagger; lit by default.
+function radialTex(stops) {
+  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d");
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(([o, col]) => g.addColorStop(o, col));
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function makeTorches(scene, board, M, porchLamps) {
+  const glowT = radialTex([[0, "#fff1c8"], [0.18, "#ffb54acc"], [0.5, "#ff7a1a44"], [1, "#ff6a0000"]]);
+  const poolT = radialTex([[0, "#ffb060aa"], [0.45, "#ff8a3044"], [1, "#ff6a1000"]]);
+  const add = { blending: THREE.AdditiveBlending, depthWrite: false, transparent: true };
+  const poolGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const flameGeo = new THREE.ConeGeometry(0.16, 0.6, 6).translate(0, 0.3, 0), coreGeo = new THREE.ConeGeometry(0.08, 0.34, 6).translate(0, 0.17, 0);
+  const flameM = new THREE.MeshBasicMaterial({ color: 0xff8a2a, ...add }), coreM = new THREE.MeshBasicMaterial({ color: 0xffe6a0, ...add });
+  const list = [], v = new THREE.Vector3();
+  const unlitLamp = new THREE.Color(0x2a1e12), litLamp = M.lamp.color.clone();
+
+  function pool(x, z, r, strength = 1) {
+    const m = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ map: poolT, ...add, opacity: strength }));
+    m.position.set(x, terrainHeight(x, z) + 0.25, z); m.scale.setScalar(r * 2); m.renderOrder = 2; scene.add(m); return m;
+  }
+  function torch(parent, x, y, z, worldPos) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 2.6, 6), M.timber); pole.position.y = 1.3; g.add(pole);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.12, 0.26, 7), M.iron); bowl.position.y = 2.7; g.add(bowl);
+    const flame = new THREE.Mesh(flameGeo, flameM), core = new THREE.Mesh(coreGeo, coreM); flame.position.y = core.position.y = 2.8; g.add(flame, core);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, ...add, opacity: 0.9 })); glow.position.y = 3.05; glow.scale.setScalar(2.6); g.add(glow);
+    parent.add(g);
+    return { g, flame, core, glow, lit: 1, seed: list.length * 1.7 + 0.3 };
+  }
+  // by the notice board (board-local, so they follow it), then along the path to the cabin
+  for (const sx of [-1, 1]) list.push(torch(board, sx * 3.75, -0.05, 1.0));
+  for (const [x, z] of [[-6.6, 12.5], [6.6, 17.5], [-6.6, 23], [6.6, 28.5]]) list.push(torch(scene, x, terrainHeight(x, z) - 0.1, z));
+  const pools = [];
+  for (const t of list) { t.g.updateWorldMatrix(true, false); t.g.getWorldPosition(v); t.pool = pool(v.x, v.z, 3.2); }
+  for (const [x, z] of [[-4, 14], [4, 14], [-4, 24], [4, 24]]) pools.push(pool(x, z, 3.4, 0.85));
+  for (const l of porchLamps) { l.updateWorldMatrix(true, false); l.getWorldPosition(v); pools.push(pool(v.x, v.z + 1.5, 4.5, 0.9)); }
+  const boardLight = new THREE.PointLight(0xff9a40, 0, 16, 1.4); boardLight.position.set(0, 4.2, 3.2); board.add(boardLight);
+  const pathLight = new THREE.PointLight(0xff9a40, 0, 22, 1.5); pathLight.position.set(0, 3.2, 20); scene.add(pathLight);
+  const BOARD_I = 26, PATH_I = 34;
+  let seq = null; // { t, short }
+
+  function apply(t) {
+    let sum = 0;
+    for (const T of list) {
+      const k = T.lit, f = k * (0.86 + 0.09 * Math.sin(t * 11 + T.seed * 5) + 0.05 * Math.sin(t * 23.7 + T.seed));
+      T.flame.scale.set(0.4 + 0.6 * k, f * (0.95 + 0.12 * Math.sin(t * 15 + T.seed)), 0.4 + 0.6 * k); T.core.scale.setScalar(Math.max(0.001, f));
+      T.flame.visible = T.core.visible = k > 0.02;
+      T.glow.material.opacity = 0.9 * f; T.glow.scale.setScalar(2.2 + 0.5 * f);
+      T.pool.material.opacity = f; sum += f;
+    }
+    const avg = sum / list.length, b = (list[0].lit + list[1].lit) / 2;
+    boardLight.intensity = BOARD_I * b * (0.9 + 0.1 * Math.sin(t * 13));
+    pathLight.intensity = PATH_I * avg * (0.92 + 0.08 * Math.sin(t * 9.3));
+    const lamps = seq ? Math.min(1, Math.max(0, seq.t / 0.9)) : 1;
+    for (const p of pools) p.material.opacity = 0.9 * lamps;
+    M.lamp.color.copy(unlitLamp).lerp(litLamp, lamps);
+  }
+  return {
+    douse() { seq = { t: -1e9 }; for (const T of list) T.lit = 0; },
+    ignite({ short } = {}) {
+      if (short) { seq = null; for (const T of list) T.lit = 1; return; }
+      seq = { t: 0 };
+    },
+    update(dt, t) {
+      if (seq && seq.t > -1e8) {
+        seq.t += dt;
+        list.forEach((T, i) => {
+          const s = (seq.t - 0.12 - i * 0.16) / 0.55; // staggered from the board outwards; sputter, then settle
+          T.lit = s <= 0 ? 0 : s >= 1 ? 1 : Math.min(1, s * 1.25) * (0.55 + 0.45 * Math.abs(Math.sin(s * 19 + i)));
+        });
+        if (seq.t > 2) { seq = null; for (const T of list) T.lit = 1; }
+      }
+      apply(t);
+    },
+  };
 }

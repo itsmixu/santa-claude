@@ -12,7 +12,7 @@ export { ROOM };
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 
 export function createWorld({ host, options = {} }) {
-  const opt = { fps: 30, pixelRatio: 1, snow: 1, fog: 0.0025, stars: 1, fov: 50, glow: 1, docked: false, flyDuration: 2.6, landingDistance: 1, houseX: 0.42, ...options };
+  const opt = { fps: 30, pixelRatio: 1, snow: 1, fog: 0.0042, stars: 1, fov: 50, glow: 1, docked: false, flyDuration: 2.6, landingDistance: 1, houseX: 0.42, ...options };
 
   const mkRenderer = (alpha) => {
     const r = new THREE.WebGLRenderer({ antialias: true, alpha, powerPreference: "low-power" });
@@ -29,8 +29,9 @@ export function createWorld({ host, options = {} }) {
   const look = new THREE.Vector3();
 
   // ---- lights
-  const hemi = new THREE.HemisphereLight(0x9fb6d9, 0x2a2f3a, 0.9);
-  const moon = new THREE.DirectionalLight(0xcfdcff, 1.4); moon.position.set(-120, 200, 140);
+  // dim cool moonlight as the base; warmth comes from windows, lamps and torches
+  const hemi = new THREE.HemisphereLight(0x7d93c4, 0x12161f, 0.5);
+  const moon = new THREE.DirectionalLight(0xaabfff, 0.75); moon.position.set(-120, 200, 140);
   scene.add(hemi, moon);
   overScene.add(new THREE.HemisphereLight(0xffe2b8, 0x3a2a1d, 1.6));
   { const l = new THREE.DirectionalLight(0xffd9a0, 1.2); l.position.set(-2, 6, 4); overScene.add(l); }
@@ -106,7 +107,7 @@ export function createWorld({ host, options = {} }) {
     EM.bulbs.color.set(theme.palette.bulbs ?? theme.palette.glow); EM.lamp.color.set(theme.palette.glow); spill.color.set(theme.palette.glow);
     scene.background = new THREE.Color(theme.palette.sky);
     scene.fog = new THREE.FogExp2(theme.palette.sky, opt.fog);
-    hemi.color.set(theme.palette.skyLight ?? 0x9fb6d9);
+    hemi.color.set(theme.palette.skyLight ?? 0x7d93c4);
     theme.drawSign?.(signCanvas.getContext("2d"), signCanvas); signTex.needsUpdate = true;
     for (const [name, p] of panels) placePanel(name, p);
     applyGlow();
@@ -127,8 +128,13 @@ export function createWorld({ host, options = {} }) {
   }
   function placeLookout() {
     const sh = shots.landing, cam = new THREE.Vector3().fromArray(sh.pos), view = new THREE.Vector3().fromArray(sh.look).sub(cam).normalize();
-    const side = landscape() ? Math.atan(0.5 * Math.tan(sh.hHalf)) : 0;
-    const dist = 10.5, dir = view.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), side);
+    // keep the board's frame (half-width ~3.1) clear of the left edge; back it off rather than crowd the house
+    const t = Math.tan(sh.hHalf), HALF = 3.9; // frame plus its torches
+    const L = Math.atan(0.9 * t), minSide = Math.atan(0.35 * t); // left edge 5% in; centre no further right than -0.35
+    let dist = 10.5, side = L - Math.atan(HALF / dist);
+    if (side < minSide) { side = minSide; dist = HALF / Math.tan(L - minSide); }
+    if (!landscape()) { side = 0; dist = 10.5; }
+    const dir = view.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), side);
     const base = cam.clone().addScaledVector(dir, dist); base.y -= 3.05 + 0.25;
     board.position.copy(base); board.rotation.y = Math.atan2(cam.x - base.x, cam.z - base.z);
     board.updateMatrixWorld(true);
@@ -283,6 +289,7 @@ export function createWorld({ host, options = {} }) {
 
     if (interior.place) for (const [name, p] of panels) if (anchors[name]?.dynamic && p.el.parentNode === p.wrap) interior.place(name, p.obj, p.hWorld);
     interior.update?.(dt, clock.t);
+    ext.torches?.update(dt, clock.t);
 
     renderer.render(scene, camera);
     css.render(cssScene, camera);
@@ -346,6 +353,7 @@ export function createWorld({ host, options = {} }) {
   return {
     setTheme, attach, detachAll, enterNear, goTo, scrub, setOptions, dispose, savePose, enterFromSaved,
     emit: (evt, data) => interior?.on?.(evt, data, fire),
+    douse: () => ext.torches?.douse(), ignite: o => ext.torches?.ignite(o),
     wrapOf: name => panels.get(name)?.wrap,
     get state() { return state; }, get fps() { return fpsShown; }, get rendered() { return rendered; },
     set onArrive(fn) { onArrive = fn; }, set onEvent(fn) { onEvent = fn; },

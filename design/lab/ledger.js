@@ -87,7 +87,7 @@ function textures() {
 export const ledger = {
   key: "ledger", name: "Ledger",
   premise: "North Pole Records Dept. A deadpan clerk types your file and stamps it.",
-  palette: { sky: 0x0b1626, glow: 0xffb54a, bulbs: 0xffd9a0, skyLight: 0x9fb6d9 },
+  palette: { sky: 0x070e1b, glow: 0xffb54a, bulbs: 0xffd9a0, skyLight: 0x7d93c4 },
   typed: true, // waiting feed is typed out on the typewriter
   feed: [
     "Requesting file: @{u}",
@@ -409,7 +409,7 @@ export const ledger = {
       verdict: { pos: [0.55 + 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 640, states: ["verdict"], dynamic: true },
       evidence: { pos: [0.55 - 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 640, states: ["verdict"], dynamic: true }, // left page
       roomboard: { pos: [4.6, 0, 0], rot: [-0.42, -0.12, 0], width: 1.6, px: 360, states: ["verdict"], dynamic: true }, // leaning on the desk right of the book
-      card: { pos: [3.55, DESK_Y + 1.32, -0.72], rot: [-0.12, -0.22, 0], width: 2.0, px: 520, states: ["card"] },
+      card: { pos: [3.55, DESK_Y + 1.62, -0.72], rot: [-0.12, -0.22, 0], width: 2.0, px: 520, states: ["card"] },
       leaderboard: { pos: [0, 5.5, -7.22], rot: [0, 0, 0], width: 13, px: 1240, states: ["leaderboard"] },
     };
 
@@ -418,7 +418,7 @@ export const ledger = {
       shots: {
         waiting: { pos: [-4.7, 4.5, 1.9], look: [-5.6, 3.05, -1.3] },
         verdict: { pos: [3.0, 5.92, 1.77], look: [3.0, 3.68, -3.23], minAspect: 1.3, dock: { pos: [1.4, 6.3, 0.6], look: [1.1, 4.7, -3.8] } }, // square-on to the letter, leaderboard beside it
-        card: { pos: [2.85, 3.25, 1.75], look: [3.55, 2.85, -0.72] },
+        card: { pos: [2.46, 3.98, 3.12], look: [3.55, 3.35, -0.72] }, // pulled back: the card holds the share block
         leaderboard: { pos: [0, 5.9, 3.4], look: [0, 5.5, -7.4] },
         owner: { pos: [-6.0, 3.0, 3.2], look: [-7.2, 1.9, -3.4] }, // the open drawer: backdrop for the owner's file
       },

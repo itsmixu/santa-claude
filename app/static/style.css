@@ -7,13 +7,12 @@
 @font-face { font-family: "Courier Prime"; src: url("fonts/CourierPrime-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Stardos Stencil"; src: url("fonts/StardosStencil-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 @font-face { font-family: "Fraunces"; src: url("fonts/Fraunces.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
-@font-face { font-family: "Mountains of Christmas"; src: url("fonts/MountainsofChristmas-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 
 :root {
   --paper: #e8d9b0; --paper-hi: #f3e9cc; --card: #f6f0de; --ink: #1f1b16; --carbon: #5b4b8a; --stamp: #b8261e;
   --rule: #7fa3c4; --nice: #1f6f78; --wood: #2a2018; --brass: #b08d57; --night: #0b1626;
   --type: "Special Elite", "Courier New", monospace; --body: "Courier Prime", "Courier New", monospace; --stencil: "Stardos Stencil", "Arial Black", sans-serif;
-  --ui: "Fraunces", Georgia, serif; --festive: "Mountains of Christmas", "Fraunces", Georgia, serif;
+  --ui: "Fraunces", Georgia, serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -21,10 +20,7 @@ body { font: 17px/1.5 var(--body); color: var(--ink); background: var(--wood); m
 a { color: inherit; }
 
 /* ───────── page chrome: brass plates ───────── */
-.site-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; }
-.site-header a, .site-footer { font: 13px var(--body); text-transform: uppercase; letter-spacing: .1em; text-decoration: none; }
-.site-header a { background: var(--brass); color: var(--ink); padding: 6px 12px; box-shadow: inset 0 0 0 2px #00000033, 0 2px 0 #00000055; }
-.site-header .site-title { font-family: var(--type); text-transform: none; letter-spacing: 0; font-size: 16px; }
+.site-footer { font: 13px var(--body); }
 .site-footer { display: flex; justify-content: center; padding: 10px 16px 24px; }
 .site-footer p { margin: 0; background: var(--ink); color: var(--paper); padding: 6px 12px; font-size: 12px; box-shadow: 0 0 0 2px var(--brass); }
 .site-footer strong { color: var(--paper); font-weight: 700; }
@@ -174,16 +170,15 @@ button:active, .actions a:active { translate: 2px 2px; box-shadow: 1px 1px 0 var
 
 /* ───────── 3D mode (html.has-world, set by world/app.js) ───────── */
 /* loading cover (base.html): nothing of the flat page shows until the 3D scene has rendered */
-#loader { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #16243a, var(--night) 70%);
-  opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
+#loader { position: fixed; inset: 0; z-index: 15; background: #000; opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility 0s linear .9s; }
+html.intro-short #loader { transition-duration: .3s, 0s; transition-delay: 0s, .3s; }
 html.world-loading #loader { opacity: 1; visibility: visible; transition: none; }
-html.world-loading .site-header, html.world-loading main, html.world-loading .site-footer { visibility: hidden; }
-.loader-card { width: min(360px, calc(100vw - 48px)); background: var(--paper); color: var(--ink); padding: 22px 26px 26px; rotate: -1.2deg;
-  background-image: repeating-linear-gradient(transparent 0 27px, #7fa3c466 27px 28px); background-position: 0 8px; box-shadow: 0 2px 0 #c9b98e, 0 18px 40px #0008; }
-.loader-kicker { font: 700 12px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--carbon); }
-.loader-title { font: 400 28px/1.2 var(--type); margin: 6px 0 16px; }
-.loader-track { height: 10px; background: #1f1b1618; box-shadow: inset 0 0 0 2px var(--ink); overflow: hidden; }
-#loader-bar { height: 100%; background: var(--ink); transform: scaleX(.04); transform-origin: left; transition: transform .35s ease; }
+html.world-loading main, html.world-loading .site-footer { visibility: hidden; }
+.loader-top { position: absolute; top: 0; left: 0; right: 0; padding: 14px 20px 0; transition: opacity .25s ease; }
+html.world-revealing .loader-top { opacity: 0; }
+.loader-label { display: block; font: 600 13px var(--ui); letter-spacing: .18em; text-transform: uppercase; color: #ffffffb0; margin-bottom: 8px; }
+.loader-track { height: 2px; background: #ffffff1a; overflow: hidden; }
+#loader-bar { height: 100%; background: #f8ecd2; transform: scaleX(.04); transform-origin: left; transition: transform .35s ease; }
 html.has-world body { overflow: hidden; background: var(--night); }
 html.has-world main, html.has-world .total, html.has-world .next { display: none; }
 /* owner pages: the office is a backdrop, the file scrolls in front of it */
@@ -210,8 +205,6 @@ html.has-world #world { display: block; position: fixed; inset: 0; overflow: hid
 .world-dock.has-panel { display: block; }
 .world-dock > * { width: 100%; animation: dockIn .4s ease both; }
 @keyframes dockIn { from { transform: translateY(24px); opacity: 0; } }
-html.has-world .site-header { position: fixed; top: 0; left: 0; right: 0; z-index: 10; pointer-events: none; }
-html.has-world .site-header a { pointer-events: auto; }
 html.has-world .site-footer { position: fixed; left: 12px; bottom: 12px; z-index: 10; padding: 0; }
 
 /* in-world sizes: the paper is real px, scaled onto its 3D object */
@@ -244,10 +237,8 @@ html.has-world .page-verdict .verdict-header, html.has-world body.page-verdict .
   .scan-form input { font-size: 20px; }
   .verdict-word { font-size: 40px; }
   .board-columns { grid-template-columns: 1fr; gap: 18px; }
-  .site-header .site-title { font-size: 13px; white-space: nowrap; }
-  .site-header a { padding: 5px 8px; }
-  html.has-world .site-footer { left: 8px; right: 8px; top: 46px; bottom: auto; justify-content: flex-start; }
-  html.has-world .site-footer p { font-size: 9px; padding: 3px 6px; }
+  html.has-world .site-footer { left: 8px; right: 8px; top: 8px; bottom: auto; justify-content: center; }
+  html.has-world .site-footer p { font-size: 10.5px; padding: 3px 10px; text-align: center; }
   .scan-status { left: 8px; right: 8px; bottom: auto; top: 84px; max-width: none; font-size: 13px; }
   html.flat .scan-status, html:not(.has-world) .scan-status { top: auto; bottom: 8px; }
   html.has-world body.page-verdict .verdict-header { padding-right: 0; padding-top: 64px; }
@@ -283,50 +274,34 @@ html.has-world .page-verdict .verdict-header, html.has-world body.page-verdict .
 .verdict-quick a { font: 700 15px var(--body); text-decoration: none; padding: 7px 14px; background: var(--ink); color: var(--paper); box-shadow: 3px 3px 0 var(--carbon); }
 .verdict-quick .quick-owner { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 
-/* ───────── cabin chrome: header plates, counters, scan status, buttons. Options a/b/c (html[data-chrome], ?chrome=) ───────── */
-html[data-chrome] .site-header a, html[data-chrome] .site-footer p, html[data-chrome] .scan-status,
-html[data-chrome] button, html[data-chrome] .actions a, html[data-chrome] .verdict-quick a {
+/* ───────── cabin chrome (Gingerbread): the counter strip, the scan status and buttons. No header: navigation lives in the scene ───────── */
+.site-footer p, .scan-status, button, .actions a, .verdict-quick a {
   font-family: var(--ui); font-weight: 600; letter-spacing: .01em; text-transform: none; font-variation-settings: "SOFT" 100, "WONK" 0; }
-html[data-chrome] .site-header a { font-size: 16px; padding: 7px 16px; }
-html[data-chrome] .site-header .site-title { font-size: 19px; }
-html[data-chrome] .site-footer p { font-size: 14px; padding: 7px 16px; }
-html[data-chrome] .scan-status { font-size: 15px; }
-html[data-chrome] .actions a, html[data-chrome] button { font-size: 17px; }
+.site-footer p, .scan-status { background: #8b4a22e6; color: #fff8ec; border-radius: 999px; border: 2px solid #fff8ecd9; box-shadow: 0 0 0 1.5px #8b4a22, 0 3px 10px #0005; }
+.site-footer p { font-size: 13px; padding: 5px 14px; }
+.scan-status { font-size: 15px; padding: 8px 16px; }
+.site-footer strong, .scan-time { color: #ffe3a3; }
+.actions a, button, .verdict-quick a { background: #8b4a22; color: #fff8ec; border-radius: 999px; border: 2.5px solid #fff8ec; box-shadow: 0 0 0 2px #8b4a22, 0 3px 0 2px #5a2d12; font-size: 17px; }
+.actions a + a, .verdict-quick .quick-owner { background: #fff8ec; color: #8b4a22; border-color: #8b4a22; box-shadow: 0 3px 0 #5a2d1266; }
+.verdict-quick a { font-size: 15px; }
+.actions a:hover, button:hover, .verdict-quick a:hover { translate: 0 -1px; filter: brightness(1.08); box-shadow: 0 0 0 2px #8b4a22, 0 4px 0 2px #5a2d12; }
+.actions a + a:hover, .verdict-quick .quick-owner:hover { box-shadow: 0 4px 0 #5a2d1266; }
+.actions a:active, button:active, .verdict-quick a:active { translate: 0 2px; }
+.copy-prompt { background: var(--stamp); border-color: #fff8ec; box-shadow: 0 0 0 2px var(--stamp), 0 3px 0 2px #6e1410; }
+/* in-scene navigation: plain links on the paper */
+.scene-nav { margin: 18px 0 0; font: 600 16px var(--ui); }
+.scene-nav a { color: #8b4a22; text-underline-offset: 3px; }
+body.page-index .board-nav { display: none; }
+.world-panel .leaderboard .scene-nav { font-size: 26px; margin-top: 28px; }
+@media (max-width: 700px) { .site-footer p { font-size: 11.5px; } }
 
-/* a · Felt: cranberry wool with cream stitching */
-html[data-chrome=a] .site-header a, html[data-chrome=a] .site-footer p, html[data-chrome=a] .scan-status {
-  background: #7d1f27; color: #f8ecd2; border-radius: 12px; box-shadow: inset 0 0 0 4px #7d1f27, inset 0 0 0 5.5px #f8ecd280, 0 3px 0 #4a1015, 0 8px 18px #0006; }
-html[data-chrome=a] .site-header a { outline: 1.5px dashed #f8ecd2aa; outline-offset: -6px; }
-html[data-chrome=a] .site-footer p, html[data-chrome=a] .scan-status { outline: 1.5px dashed #f8ecd2aa; outline-offset: -6px; }
-html[data-chrome=a] .site-footer strong, html[data-chrome=a] .scan-time { color: #ffd98a; }
-html[data-chrome=a] .actions a, html[data-chrome=a] button, html[data-chrome=a] .verdict-quick a { background: #7d1f27; color: #f8ecd2; border-radius: 10px; box-shadow: 0 3px 0 #4a1015; outline: 1.5px dashed #f8ecd2aa; outline-offset: -5px; }
-html[data-chrome=a] .actions a + a, html[data-chrome=a] .verdict-quick .quick-owner { background: #f8ecd2; color: #7d1f27; box-shadow: inset 0 0 0 2px #7d1f27, 0 3px 0 #4a101566; outline-color: #7d1f2766; }
-
-/* b · Gingerbread: baked brown with white icing, festive lettering on the title */
-html[data-chrome=b] .site-header a, html[data-chrome=b] .site-footer p, html[data-chrome=b] .scan-status {
-  background: #8b4a22; color: #fff8ec; border-radius: 999px; border: 3px solid #fff8ec; box-shadow: 0 0 0 2px #8b4a22, 0 4px 0 2px #5a2d12, 0 10px 20px #0006; }
-html[data-chrome=b] .site-header .site-title { font-family: var(--festive); font-weight: 700; font-size: 25px; line-height: 1; padding: 5px 18px 4px; }
-html[data-chrome=b] .site-footer strong, html[data-chrome=b] .scan-time { color: #ffe3a3; }
-html[data-chrome=b] .actions a, html[data-chrome=b] button, html[data-chrome=b] .verdict-quick a { background: #8b4a22; color: #fff8ec; border-radius: 999px; border: 2.5px solid #fff8ec; box-shadow: 0 0 0 2px #8b4a22, 0 3px 0 2px #5a2d12; }
-html[data-chrome=b] .actions a + a, html[data-chrome=b] .verdict-quick .quick-owner { background: #fff8ec; color: #8b4a22; border-color: #8b4a22; box-shadow: 0 3px 0 #5a2d1266; }
-
-/* c · Gift tag: cream tags tied with red string, evergreen lettering */
-html[data-chrome=c] .site-header a, html[data-chrome=c] .site-footer p, html[data-chrome=c] .scan-status {
-  background: #f7efdc; color: #1e4d36; border-radius: 4px 14px 14px 4px; box-shadow: inset 0 0 0 2px #c9a55a, 0 4px 14px #0007; position: relative; padding-left: 30px; }
-html[data-chrome=c] .site-header a::before, html[data-chrome=c] .site-footer p::before {
-  content: ""; position: absolute; left: 11px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #2a2018; box-shadow: 0 0 0 2px #b8261e; }
-html[data-chrome=c] .site-header .site-title { rotate: -1.5deg; } html[data-chrome=c] .site-header nav a { rotate: 1.5deg; }
-html[data-chrome=c] .scan-status { padding-left: 14px; }
-html[data-chrome=c] .site-footer strong, html[data-chrome=c] .scan-time { color: #b8261e; }
-html[data-chrome=c] .actions a, html[data-chrome=c] button, html[data-chrome=c] .verdict-quick a { background: #1e4d36; color: #f7efdc; border-radius: 8px; box-shadow: inset 0 0 0 2px #c9a55a, 0 3px 0 #0f2a1d; }
-html[data-chrome=c] .actions a + a, html[data-chrome=c] .verdict-quick .quick-owner { background: #f7efdc; color: #1e4d36; box-shadow: inset 0 0 0 2px #1e4d36, 0 3px 0 #0f2a1d55; }
-html[data-chrome] .actions a:hover, html[data-chrome] button:hover, html[data-chrome] .verdict-quick a:hover { translate: 0 -1px; filter: brightness(1.08); }
-html[data-chrome] .actions a:active, html[data-chrome] button:active, html[data-chrome] .verdict-quick a:active { translate: 0 2px; }
-@media (max-width: 700px) {
-  html[data-chrome] .site-header { gap: 8px; padding: 8px 10px; }
-  html[data-chrome] .site-header a { font-size: 14px; padding: 6px 11px; white-space: nowrap; }
-  html[data-chrome] .site-header .site-title { font-size: 15px; }
-  html[data-chrome=b] .site-header .site-title { font-size: 19px; }
-  html[data-chrome=c] .site-header a { padding-left: 26px; }
-  html[data-chrome] .site-footer p { font-size: 12.5px; }
-}
+/* share block (Bob's markup in the card) */
+.world-panel .card { max-height: 820px; overflow: auto; overscroll-behavior: contain; }
+.share { margin-top: 14px; display: grid; gap: 10px; }
+.share-image { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; border: 2px solid var(--ink); background: var(--paper-hi); }
+.share-text-label { font: 700 12px var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--carbon); }
+.share-text { width: 100%; min-height: 84px; resize: vertical; font: 14px/1.45 var(--body); color: var(--ink); background: var(--paper-hi); border: 1px dashed var(--ink); border-radius: 0; padding: 8px 10px; }
+.share-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.share-buttons a, .share-buttons button { font: 600 15px var(--ui); text-decoration: none; padding: 8px 16px; border-radius: 999px; background: #fff8ec; color: #8b4a22; border: 2.5px solid #8b4a22; box-shadow: 0 3px 0 #5a2d1266; cursor: pointer; }
+.share-buttons .share-x, .share-buttons .share-native { background: #8b4a22; color: #fff8ec; border-color: #fff8ec; box-shadow: 0 0 0 2px #8b4a22, 0 3px 0 2px #5a2d12; }
+.share-status { min-height: 1.2em; font-size: 14px; color: var(--carbon); margin: 0; }

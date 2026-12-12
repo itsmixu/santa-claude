@@ -270,6 +270,7 @@ async function revealWhenRendered() {
   if (typeof world.rendered !== "number") return goFlat("stale world module");
   everRendered = true;
   loader?.done();
+  if (loader?.intro) setTimeout(() => world?.ignite(), 950); // as the black lifts: torches catch one by one
 }
 
 addEventListener("pointerdown", unlock, { once: true });
@@ -279,5 +280,5 @@ readPage();
 if (flat) { root.classList.add("flat"); bindCopy(); if (page === "verdict") roomBoard(); loader?.fail(); }
 else {
   loader?.stage(0.8);
-  try { await boot(); loader?.stage(0.9); await revealWhenRendered(); } catch (err) { goFlat(err); }
+  try { await boot(); if (loader?.intro) world.douse(); loader?.stage(0.9); await revealWhenRendered(); } catch (err) { goFlat(err); }
 }
