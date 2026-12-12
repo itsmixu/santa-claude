@@ -20,11 +20,6 @@ body { font: 17px/1.5 var(--body); color: var(--ink); background: var(--wood); m
 a { color: inherit; }
 
 /* ───────── page chrome: brass plates ───────── */
-.site-footer { font: 13px var(--body); }
-.site-footer { display: flex; justify-content: center; padding: 10px 16px 24px; }
-.site-footer p { margin: 0; background: var(--ink); color: var(--paper); padding: 6px 12px; font-size: 12px; box-shadow: 0 0 0 2px var(--brass); }
-.site-footer strong { color: var(--paper); font-weight: 700; }
-.site-footer .secrets-seen { color: #8fd18f; }
 main { display: grid; gap: 28px; justify-items: center; padding: 12px 12px 40px; }
 main > * { width: min(640px, 100%); min-width: 0; }
 
@@ -37,7 +32,6 @@ main > * { width: min(640px, 100%); min-width: 0; }
 h1, h2, h3, p { margin: 0; }
 .landing h1, .waiting h1, .scan-error h1, .leaderboard h2 { font: 400 44px/1.05 var(--type); }
 .landing h1 { margin: 4px 0 12px; }
-.landing h1::before { content: "Records Dept. · Form NL-25"; display: block; font: 700 13px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--carbon); margin-bottom: 10px; }
 .lede { margin-bottom: 18px; }
 .scan-form { display: grid; gap: 8px; }
 .scan-form label { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--carbon); }
@@ -119,7 +113,6 @@ button:active, .actions a:active { translate: 2px 2px; box-shadow: 1px 1px 0 var
   background-image: repeating-linear-gradient(transparent 0 27px, #7fa3c466 27px 28px); background-position: 0 8px;
   box-shadow: 0 2px 0 #c9b98e, 0 14px 30px #0006; }
 .owner-report h1, .owner-denied h1 { font: 400 40px/1.05 var(--type); margin-bottom: 10px; }
-.owner-report h1::before { content: "Confidential · owner's copy"; display: block; font: 700 13px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--stamp); margin-bottom: 10px; }
 .owner-note { font-size: 14px; color: var(--carbon); }
 .rotate-first { margin: 16px 0 4px; border: 2px solid var(--stamp); color: var(--stamp); padding: 10px 12px; font-size: 15px; rotate: -.6deg; background: #b8261e0d; }
 .rotate-first strong { font-family: var(--stencil); font-size: 18px; letter-spacing: .04em; text-transform: uppercase; margin-right: 4px; }
@@ -142,7 +135,6 @@ button:active, .actions a:active { translate: 2px 2px; box-shadow: 1px 1px 0 var
 .finding-rotate a { font-weight: 700; color: var(--stamp); }
 
 .fix-prompt h2 { font: 400 32px/1.1 var(--type); margin-bottom: 8px; }
-.fix-prompt h2::before { content: "Form NL-26 · the fix"; display: block; font: 700 13px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--carbon); margin-bottom: 8px; }
 .fix-prompt > p { font-size: 15px; }
 .fix-prompt code { background: var(--ink); color: var(--paper); padding: 0 5px; }
 .fix-prompt-text { display: block; width: 100%; margin: 16px 0 18px; min-height: 340px; resize: vertical; font: 14px/1.55 var(--body); color: var(--paper);
@@ -158,14 +150,15 @@ button:active, .actions a:active { translate: 2px 2px; box-shadow: 1px 1px 0 var
 .owner-denied p + p { margin-top: 12px; }
 
 /* scan status: plain DOM, always visible while a scan runs */
-.scan-status { position: fixed; z-index: 20; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 10px; max-width: min(520px, calc(100vw - 24px));
-  background: var(--ink); color: var(--paper); font: 14px/1.3 var(--body); padding: 8px 12px; box-shadow: 0 0 0 2px var(--brass), 0 6px 18px #0007; }
+.scan-status { position: absolute; right: 16px; top: 10px; display: flex; align-items: center; gap: 6px; max-width: 70%;
+  font: 12px/1.3 var(--body); color: var(--carbon); }
+.waiting { position: relative; }
 .scan-step { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.scan-time { color: var(--brass); font-variant-numeric: tabular-nums; }
-.scan-spinner { flex: none; width: 14px; height: 14px; border: 2px solid #e8d9b044; border-top-color: var(--paper); border-radius: 50%; animation: spin .8s linear infinite; }
-.scan-status.is-failing { box-shadow: 0 0 0 2px var(--stamp), 0 6px 18px #0007; }
+.scan-time { color: var(--carbon); font-variant-numeric: tabular-nums; }
+.scan-spinner { flex: none; width: 10px; height: 10px; border: 1.5px solid #5b4b8a44; border-top-color: var(--carbon); border-radius: 50%; animation: spin .8s linear infinite; }
+.scan-status.is-failing { color: var(--stamp); }
 .scan-status.is-failing .scan-spinner { border-color: var(--stamp); animation: none; }
-.scan-status a { color: var(--paper); font-weight: 700; }
+.scan-status a { color: inherit; font-weight: 700; }
 @keyframes spin { to { rotate: 360deg; } }
 
 /* ───────── 3D mode (html.has-world, set by world/app.js) ───────── */
@@ -173,10 +166,10 @@ button:active, .actions a:active { translate: 2px 2px; box-shadow: 1px 1px 0 var
 #loader { position: fixed; inset: 0; z-index: 15; background: #000; opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility 0s linear .9s; }
 html.intro-short #loader { transition-duration: .3s, 0s; transition-delay: 0s, .3s; }
 html.world-loading #loader { opacity: 1; visibility: visible; transition: none; }
-html.world-loading main, html.world-loading .site-footer { visibility: hidden; }
-.loader-top { position: absolute; top: 0; left: 0; right: 0; padding: 14px 20px 0; transition: opacity .25s ease; }
+html.world-loading main { visibility: hidden; }
+.loader-top { position: absolute; top: 50%; left: 50%; width: 180px; translate: -50% -50%; text-align: center; transition: opacity .25s ease; }
 html.world-revealing .loader-top { opacity: 0; }
-.loader-label { display: block; font: 600 13px var(--ui); letter-spacing: .18em; text-transform: uppercase; color: #ffffffb0; margin-bottom: 8px; }
+.loader-label { display: block; font: 600 11px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: #ffffffb0; margin-bottom: 8px; }
 .loader-track { height: 2px; background: #ffffff1a; overflow: hidden; }
 #loader-bar { height: 100%; background: #f8ecd2; transform: scaleX(.04); transform-origin: left; transition: transform .35s ease; }
 html.has-world body { overflow: hidden; background: var(--night); }
@@ -205,7 +198,6 @@ html.has-world #world { display: block; position: fixed; inset: 0; overflow: hid
 .world-dock.has-panel { display: block; }
 .world-dock > * { width: 100%; animation: dockIn .4s ease both; }
 @keyframes dockIn { from { transform: translateY(24px); opacity: 0; } }
-html.has-world .site-footer { position: fixed; left: 12px; bottom: 12px; z-index: 10; padding: 0; }
 
 /* in-world sizes: the paper is real px, scaled onto its 3D object */
 .world-panel .landing { padding: 34px 40px; }
@@ -216,9 +208,9 @@ html.has-world .site-footer { position: fixed; left: 12px; bottom: 12px; z-index
 .evidence-sheet .evidence { margin-top: 0; }
 .world-panel .evidence-sheet { max-height: 900px; overflow: auto; overscroll-behavior: contain; }
 .world-panel .verdict { max-height: 900px; overflow: auto; overscroll-behavior: contain; }
-.world-panel .leaderboard { padding: 44px 56px; font-size: 28px; }
-.world-panel .leaderboard h2 { font-size: 64px; }
-.world-panel .leaderboard h3 { font-size: 20px; }
+.world-panel .leaderboard { padding: 30px 56px; font-size: 30px; }
+.world-panel .leaderboard h2 { font-size: 72px; }
+.world-panel .leaderboard h3 { font-size: 26px; }
 
 /* the stamp decal lands where the 3D stamp hits the letter */
 .verdict-header { position: relative; }
@@ -237,8 +229,6 @@ html.has-world .page-verdict .verdict-header, html.has-world body.page-verdict .
   .scan-form input { font-size: 20px; }
   .verdict-word { font-size: 40px; }
   .board-columns { grid-template-columns: 1fr; gap: 18px; }
-  html.has-world .site-footer { left: 8px; right: 8px; top: 8px; bottom: auto; justify-content: center; }
-  html.has-world .site-footer p { font-size: 10.5px; padding: 3px 10px; text-align: center; }
   .scan-status { left: 8px; right: 8px; bottom: auto; top: 84px; max-width: none; font-size: 13px; }
   html.flat .scan-status, html:not(.has-world) .scan-status { top: auto; bottom: 8px; }
   html.has-world body.page-verdict .verdict-header { padding-right: 0; padding-top: 64px; }
@@ -275,12 +265,7 @@ html.has-world .page-verdict .verdict-header, html.has-world body.page-verdict .
 .verdict-quick .quick-owner { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 
 /* ───────── cabin chrome (Gingerbread): the counter strip, the scan status and buttons. No header: navigation lives in the scene ───────── */
-.site-footer p, .scan-status, button, .actions a, .verdict-quick a {
   font-family: var(--ui); font-weight: 600; letter-spacing: .01em; text-transform: none; font-variation-settings: "SOFT" 100, "WONK" 0; }
-.site-footer p, .scan-status { background: #8b4a22e6; color: #fff8ec; border-radius: 999px; border: 2px solid #fff8ecd9; box-shadow: 0 0 0 1.5px #8b4a22, 0 3px 10px #0005; }
-.site-footer p { font-size: 13px; padding: 5px 14px; }
-.scan-status { font-size: 15px; padding: 8px 16px; }
-.site-footer strong, .scan-time { color: #ffe3a3; }
 .actions a, button, .verdict-quick a { background: #8b4a22; color: #fff8ec; border-radius: 999px; border: 2.5px solid #fff8ec; box-shadow: 0 0 0 2px #8b4a22, 0 3px 0 2px #5a2d12; font-size: 17px; }
 .actions a + a, .verdict-quick .quick-owner { background: #fff8ec; color: #8b4a22; border-color: #8b4a22; box-shadow: 0 3px 0 #5a2d1266; }
 .verdict-quick a { font-size: 15px; }
@@ -293,7 +278,6 @@ html.has-world .page-verdict .verdict-header, html.has-world body.page-verdict .
 .scene-nav a { color: #8b4a22; text-underline-offset: 3px; }
 body.page-index .board-nav { display: none; }
 .world-panel .leaderboard .scene-nav { font-size: 26px; margin-top: 28px; }
-@media (max-width: 700px) { .site-footer p { font-size: 11.5px; } }
 
 /* share block (Bob's markup in the card) */
 .world-panel .card { max-height: 820px; overflow: auto; overscroll-behavior: contain; }
@@ -312,3 +296,21 @@ body.page-index .board-nav { display: none; }
 .world-panel .leaderboard .demo-tag { font-size: 15px; }
 .rb-row .demo-tag { grid-column: 2 / -1; justify-self: start; margin: 0 0 2px; }
 .demo-banner { font: 700 15px var(--body); color: var(--stamp); border: 2px dashed var(--stamp); padding: 8px 12px; margin: 10px 0; background: #b8261e10; }
+
+/* the counter lives on the paper (Bob's markup) */
+.secrets-counter { font: 14px/1.4 var(--body); color: var(--carbon); margin: 16px 0 0; }
+.secrets-counter strong { color: var(--ink); } .secrets-counter .secrets-seen { color: var(--nice); }
+
+/* verdict book: the pages settle in once as the camera arrives; type is bigger on the book */
+.world-panel .verdict { font-size: 19px; }
+.world-panel .roomboard { padding: 30px 34px; background-color: var(--paper); box-shadow: 0 2px 0 #c9b98e, 0 14px 30px #0006; background-position: 0 74px; }
+.world-panel .roomboard h2 { font-size: 40px; }
+.world-panel .rb-sub { font-size: 17px; margin: 18px 0 12px; }
+.world-panel .rb-row { font-size: 21px; padding: 7px 8px; }
+.world-panel .rb-verdict { font-size: 15px; }
+.world-panel .rb-all { font-size: 18px; }
+.world-panel.is-active .verdict, .world-panel.is-active .roomboard { animation: page-in .8s cubic-bezier(.2, .8, .3, 1) both; }
+.world-panel.is-active .roomboard { animation-delay: .2s; }
+@keyframes page-in { from { opacity: 0; transform: perspective(900px) rotateY(-28deg) translateY(24px); transform-origin: left center; } }
+.world-panel.is-kept { opacity: 1; visibility: visible; transition: none; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }

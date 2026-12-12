@@ -101,7 +101,7 @@ export function createWorld({ host, options = {} }) {
       const o = new THREE.Object3D(); o.position.fromArray(a.pos); o.rotation.fromArray(a.rot ?? [0, 0, 0]);
       anchors[name] = { ...a, object: o };
     }
-    anchors["landing-form"] = { object: new THREE.Object3D(), width: 5.4, px: 560, states: ["landing"] };
+    anchors["landing-form"] = { object: new THREE.Object3D(), width: 5.4, px: 470, states: ["landing"] }; // fewer px per unit: bigger type
     shots = { landing: landingShot(), ...interior.shots };
     placeLookout();
     EM.bulbs.color.set(theme.palette.bulbs ?? theme.palette.glow); EM.lamp.color.set(theme.palette.glow); spill.color.set(theme.palette.glow);
@@ -130,7 +130,7 @@ export function createWorld({ host, options = {} }) {
     const sh = shots.landing, cam = new THREE.Vector3().fromArray(sh.pos), view = new THREE.Vector3().fromArray(sh.look).sub(cam).normalize();
     // keep the board's frame (half-width ~3.1) clear of the left edge; back it off rather than crowd the house
     const t = Math.tan(sh.hHalf), HALF = 3.9; // frame plus its torches
-    const L = Math.atan(0.9 * t), minSide = Math.atan(0.35 * t); // left edge 5% in; centre no further right than -0.35
+    const L = Math.atan(0.94 * t), minSide = Math.atan(0.3 * t); // left edge 5% in; centre no further right than -0.35
     let dist = 10.5, side = L - Math.atan(HALF / dist);
     if (side < minSide) { side = minSide; dist = HALF / Math.tan(L - minSide); }
     if (!landscape()) { side = 0; dist = 10.5; }
@@ -178,6 +178,7 @@ export function createWorld({ host, options = {} }) {
     for (const [name, p] of panels) {
       const on = anchors[name]?.states?.includes(st);
       p.wrap.classList.toggle("is-active", !!on); p.el.classList.toggle("is-active", !!on);
+      p.wrap.classList.toggle("is-kept", name === "landing-form" && !opt.docked && st === null); // the sign stays up while the camera moves
       const docked = on && opt.docked;
       if (docked && p.el.parentNode !== dock) dock.append(p.el);
       if (!docked && p.el.parentNode !== p.wrap) p.wrap.append(p.el);

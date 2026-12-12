@@ -118,7 +118,7 @@ function boardRow(e, me) {
 async function fillBoard() {
   const box = document.querySelector(".roomboard"), user = box?.dataset.user; if (!box) return;
   try {
-    const d = await (await fetch(`/api/leaderboard?limit=8&user=${encodeURIComponent(user)}`, { cache: "no-store" })).json();
+    const d = await (await fetch(`/api/leaderboard?limit=10&user=${encodeURIComponent(user)}`, { cache: "no-store" })).json();
     const rows = (d.entries || []).map(e => boardRow(e, e.username === user));
     if (d.me && !(d.entries || []).some(e => e.username === user)) rows.push(`<li class="rb-gap">…</li>`, boardRow(d.me, true));
     box.querySelector("ol").innerHTML = rows.join("");
@@ -127,12 +127,8 @@ async function fillBoard() {
   } catch { /* keep the last rows */ }
 }
 function roomBoard() {
-  const letter = $(".verdict"); if (!letter) return;
-  const user = letter.querySelector(".handle")?.textContent.trim().replace(/^@/, ""); if (!user) return; // not location: a swap pushes the URL afterwards
-  const box = Object.assign(document.createElement("aside"), { className: "roomboard",
-    innerHTML: `<h2>Leaderboard</h2><p class="rb-sub">Naughtiest first</p><ol></ol><a class="rb-all" href="/leaderboard">View the full leaderboard</a>` });
-  box.dataset.user = user;
-  if (world && !docked()) { box.dataset.anchor = "roomboard"; letter.after(box); } else letter.append(box);
+  const box = $(".roomboard"), letter = $(".verdict"); if (!box) return; // server-rendered on the book's right page
+  if (!(world && !docked())) { delete box.dataset.anchor; letter?.append(box); }
   fillBoard();
 }
 setInterval(() => { if (page === "verdict" && !document.hidden) fillBoard(); }, 10000);
@@ -171,7 +167,6 @@ function swapIn(doc) {
   window.scanPoll?.stop();
   world.detachAll();
   $("main").replaceWith(document.adoptNode(main));
-  const foot = doc.querySelector(".site-footer"); if (foot) $(".site-footer")?.replaceWith(document.adoptNode(foot));
   document.body.className = cls;
   document.title = doc.title;
   window.scanPoll?.start(); // before setupPage: attaching lifts [data-poll] out of the document

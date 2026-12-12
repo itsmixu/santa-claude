@@ -15,7 +15,7 @@
     var bar = document.createElement("div");
     bar.className = "scan-status"; bar.setAttribute("role", "status");
     bar.innerHTML = '<span class="scan-spinner" aria-hidden="true"></span><span class="scan-step"></span><span class="scan-time" aria-hidden="true">0s</span>';
-    document.body.appendChild(bar);
+    el.appendChild(bar); // on the paper, not floating over the scene
     var step = bar.querySelector(".scan-step"), time = bar.querySelector(".scan-time");
     var progressEl = el.querySelector(".progress");
     step.textContent = (progressEl && progressEl.textContent.trim()) || "In the queue…";
