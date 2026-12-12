@@ -3,16 +3,18 @@ import logging
 import secrets
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import auth, card, db, demo, fixprompt, share
 from .redact import SecretLeak
-from .scan import USERNAME_RE, ScanError, scan_user
+from .scan import USERNAME_RE, ScanError, scan_user, user_exists
 
 log = logging.getLogger("santa")
 HERE = Path(__file__).resolve().parent
@@ -75,17 +77,33 @@ def index(request: Request, error: str | None = None, busy: bool = False):
     return render(request, "index.html", error=error, busy=busy, board=db.leaderboard(5))
 
 
+BUSY_MESSAGE = "Too busy. Try again in a minute."
+
+
 @app.post("/scan")
-async def scan(username: str = Form(...)):
+async def scan(request: Request, username: str = Form(...)):
+    # fetch() callers send Accept: application/json and get {ok, url} or {ok: false, error}; forms get redirects.
+    wants_json = "application/json" in request.headers.get("accept", "")
+
+    def reject(msg: str, status: int = 422, busy: bool = False):
+        if wants_json:
+            return JSONResponse({"ok": False, "error": msg}, status_code=status)
+        return RedirectResponse("/?busy=1" if busy else "/?" + urlencode({"error": msg}), status_code=303)
+
     username = username.strip().lstrip("@").removeprefix("https://github.com/").strip("/")
     if not USERNAME_RE.match(username):
-        return RedirectResponse("/?error=That+isn't+a+GitHub+username.", status_code=303)
-    if not db.is_fresh(db.get_scan(username)):
+        return reject("That isn't a GitHub username.")
+    existing = db.get_scan(username)
+    known = demo.is_demo(username) or (existing and existing["status"] != "error")
+    if not known and await run_in_threadpool(user_exists, username) is False:
+        return reject(f"No GitHub user called @{username}.")
+    if not db.is_fresh(existing):
         if db.active_count() >= QUEUE_CAP:
-            return RedirectResponse("/?busy=1", status_code=303)
+            return reject(BUSY_MESSAGE, 503, busy=True)
         db.queue_scan(username)
         start_scan(username)
-    return RedirectResponse(f"/u/{username.lower()}", status_code=303)
+    url = f"/u/{username.lower()}"
+    return JSONResponse({"ok": True, "url": url}) if wants_json else RedirectResponse(url, status_code=303)
 
 
 @app.get("/u/{username}.json")

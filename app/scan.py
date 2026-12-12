@@ -115,6 +115,26 @@ def github() -> httpx.Client:
     return httpx.Client(base_url="https://api.github.com", headers=headers, timeout=20)
 
 
+_EXISTS: dict[str, tuple[float, bool]] = {}
+
+
+def user_exists(username: str) -> bool | None:
+    """One quick lookup before queueing. None means GitHub was slow or erred: let the scan decide."""
+    key = username.lower()
+    hit = _EXISTS.get(key)
+    if hit and time.monotonic() - hit[0] < 600:
+        return hit[1]
+    try:
+        with github() as gh:
+            r = gh.get(f"/users/{username}", timeout=3)
+    except httpx.HTTPError:
+        return None
+    if r.status_code not in (200, 404):
+        return None
+    _EXISTS[key] = (time.monotonic(), r.status_code == 200)
+    return r.status_code == 200
+
+
 def fetch_profile_and_repos(username: str) -> tuple[dict, list[dict]]:
     if demo.is_demo(username):  # reserved name: bundled planted repo, never a GitHub lookup
         return dict(demo.PROFILE), [dict(r) for r in demo.REPOS]
