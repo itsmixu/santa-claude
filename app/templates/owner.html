@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Your file, @{{ scan.username }} · Santa Claude{% endblock %}
+{% block title %}Your full report, @{{ scan.username }} · Santa Claude{% endblock %}
 {% block body_class %}page-owner{% endblock %}
 {% block content %}
 <section id="owner-report" class="owner-report" data-anchor="owner-report">
-  <h1>Your file, @{{ scan.username }}</h1>
-  <p class="owner-note">Only you can see this page. It shows where Santa found things, never the values.</p>
+  <h1>Your full report, @{{ scan.username }}</h1>
+  <p class="owner-note">Only you can see this page. It shows where secrets were found, never their values.</p>
   {% if findings|selectattr("kind", "ne", "ignored")|list %}
   <p class="rotate-first" role="note"><strong>Rotate first.</strong> A key that was in a public repo is burned, even after you delete it.
     Revoke it at the provider and issue a new one, then store the new one in 1Password.</p>
@@ -21,7 +21,7 @@
       {% if f.rotate and f.kind != "ignored" %}<p class="finding-rotate"><a href="{{ f.rotate }}" rel="noopener">Rotate this key</a></p>{% endif %}
     </li>
     {% else %}
-    <li class="owner-finding none">No secrets found. Santa only has slop notes for you.</li>
+    <li class="owner-finding none">No secrets found. The prompt below only covers code cleanup.</li>
     {% endfor %}
   </ul>
 </section>

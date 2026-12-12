@@ -8,10 +8,10 @@
   <form class="scan-form" method="post" action="/scan">
     <label for="username">GitHub username</label>
     <input id="username" name="username" required autocomplete="off" spellcheck="false" placeholder="octocat">
-    <button type="submit">Check the list</button>
+    <button type="submit">Get my verdict</button>
   </form>
   {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
-  {% if busy %}<p class="form-busy" role="status">Santa is busy with a long queue. Try again in a minute.</p>{% endif %}
+  {% if busy %}<p class="form-busy" role="status">Too many scans are waiting right now. Try again in a minute.</p>{% endif %}
   <p class="promise">Santa never sees your secrets. Keys are redacted before anything reaches the model;
     the page only ever shows counts and types.</p>
 </section>

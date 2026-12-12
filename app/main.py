@@ -58,10 +58,10 @@ def run_scan(username: str) -> None:
     except ScanError as e:
         db.set_error(username, str(e))
     except SecretLeak:
-        db.set_error(username, "Santa caught a secret at the door and stopped the scan. Nothing leaked.")
+        db.set_error(username, "The scan stopped because a secret almost reached the AI. Nothing leaked.")
     except Exception:
         log.exception("scan failed for %s", username)
-        db.set_error(username, "Santa's sleigh hit a snag. Try again in a moment.")
+        db.set_error(username, "Something went wrong on our side. Try again in a moment.")
 
 
 async def scan_job(username: str) -> None:
@@ -174,8 +174,10 @@ def leaderboard(request: Request):
 
 
 @app.get("/api/leaderboard")
-def api_leaderboard():
-    return {**db.leaderboard(), "counters": db.counters()}
+def api_leaderboard(limit: int = 10, user: str = ""):
+    """entries: rank 1 = naughtiest. me: the given user's row and rank even outside the top `limit`."""
+    data = db.ranked(max(1, min(limit, 100)), user if USERNAME_RE.match(user) else None)
+    return {**data, "counters": db.counters(), **db.leaderboard()}
 
 
 @app.get("/healthz")

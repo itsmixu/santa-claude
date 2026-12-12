@@ -6,6 +6,6 @@
 <section class="waiting" data-anchor="waiting" data-username="{{ scan.username }}" data-poll="/u/{{ scan.username }}.json">
   <h1>Santa Claude is checking @{{ scan.username }}</h1>
   <p class="progress" aria-live="polite">{{ scan.stage or "In the queue" }}…</p>
-  <p class="hint">This takes about a minute. The page refreshes itself.</p>
+  <p class="hint">This usually takes under 30 seconds. This page updates by itself.</p>
 </section>
 {% endblock %}

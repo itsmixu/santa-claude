@@ -2,9 +2,9 @@
 {% block body_class %}page-owner-denied{% endblock %}
 {% block content %}
 <section class="owner-denied" data-anchor="owner-report">
-  <h1>That file isn't yours</h1>
-  <p>You're signed in as @{{ login }}. You can only open your own file. Santa keeps everyone else's details private.</p>
-  <p><a href="/u/{{ login }}">Open your own file</a> · <a href="/u/{{ username }}">Back to @{{ username }}'s verdict</a></p>
+  <h1>This report isn't yours</h1>
+  <p>You're signed in as @{{ login }}. You can only open your own report. Other people's details stay private.</p>
+  <p><a href="/u/{{ login }}">Open your own report</a> · <a href="/u/{{ username }}">Back to @{{ username }}'s verdict</a></p>
   <form method="post" action="/auth/logout"><button type="submit">Sign out</button></form>
 </section>
 {% endblock %}

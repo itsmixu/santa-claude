@@ -31,26 +31,26 @@
     </ul>
   </section>
   {% endif %}
-  <nav class="actions"><a href="#card" data-go="card">Take your carbon copy</a><a href="/leaderboard">See the room's ledger</a></nav>
+  <nav class="actions"><a href="#card" data-go="card">View your shareable card</a><a href="/leaderboard">View the leaderboard</a></nav>
 </article>
 
 <aside id="card" class="card" data-anchor="card" data-verdict="{{ scan.verdict }}">
   <p class="card-gift">{{ "Coal" if scan.verdict == "naughty" else "A gift" }}</p>
   <dl class="card-stats">
-    <dt>Naughtiness</dt><dd class="score">{{ scan.score }}/100</dd>
+    <dt>Naughtiness score</dt><dd class="score">{{ scan.score }}/100</dd>
     <dt>Secrets exposed</dt><dd>{{ r.secrets.total }}</dd>
     {% for rule, n in r.secrets.by_type.items() %}<dt class="secret-type">{{ rule }}</dt><dd>{{ n }}</dd>{% endfor %}
     {% if r.secrets.suspicious %}<dt class="secrets-suspicious">Suspicious, maybe harmless</dt><dd>{{ r.secrets.suspicious }}</dd>{% endif %}
-    <dt>Repos read</dt><dd>{% if r.repos_total and r.repos_total > r.repo_names|length %}<span class="repos-partial">{{ r.repo_names|length }} of {{ r.repos_total }}:</span> {% endif %}{{ r.repo_names | join(", ") }}</dd>
+    <dt>Repos checked</dt><dd>{% if r.repos_total and r.repos_total > r.repo_names|length %}<span class="repos-partial">{{ r.repo_names|length }} of {{ r.repos_total }}:</span> {% endif %}{{ r.repo_names | join(", ") }}</dd>
   </dl>
   {% if r.secrets.total %}<p class="rotate">Leaked a key? Rotate it now. Deleting it doesn't un-leak it.</p>{% endif %}
   <p class="card-url">verycoolproject.com/u/{{ scan.username }}</p>
-  <nav class="actions"><a href="#verdict" data-go="verdict">Back to the letter</a><a href="/">Check someone else</a></nav>
+  <nav class="actions"><a href="#verdict" data-go="verdict">Back to Santa's letter</a><a href="/">Check someone else</a></nav>
 </aside>
 
 {% if owner_enabled %}
 <p class="owner-cta" data-anchor="owner-cta"><a class="owner-signin" href="/u/{{ scan.username }}/owner">This is me, show me the details</a>
   <span class="owner-cta-note">Sign in with GitHub to see exact locations and a fix prompt. Only @{{ scan.username }} can open it.</span></p>
 {% endif %}
-<p class="next"><a href="/">Check someone else</a> · <a href="/leaderboard">See the leaderboard</a></p>
+<p class="next"><a href="/">Check someone else</a> · <a href="/leaderboard">View the leaderboard</a></p>
 {% endblock %}

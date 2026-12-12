@@ -154,3 +154,28 @@ def private_findings(username: str) -> list[dict]:
         return [dict(r) for r in c.execute(
             "SELECT repo, rule, file, line, commit_sha, COALESCE(kind, 'exposed') AS kind FROM findings_private "
             "WHERE username=? ORDER BY repo, file, line", (username.lower(),))]
+
+
+_RANKED = ("SELECT username, display_name, avatar_url, verdict, score, secrets_found FROM scans "
+           "WHERE status='done' ORDER BY score DESC, finished_at ASC")
+
+
+def ranked(limit: int, user: str | None = None) -> dict:
+    """Leaderboard ordered naughtiest first (rank 1 = most coal), plus one user's rank if asked."""
+    with connect() as c:
+        rows = [dict(r) for r in c.execute(_RANKED + " LIMIT ?", (limit,))]
+        totals = dict(c.execute(
+            "SELECT COUNT(*) AS judged, COALESCE(SUM(verdict='naughty'), 0) AS naughty, "
+            "COALESCE(SUM(verdict='nice'), 0) AS nice FROM scans WHERE status='done'").fetchone())
+        me = None
+        if user:
+            r = c.execute("SELECT username, display_name, avatar_url, verdict, score, secrets_found, finished_at "
+                          "FROM scans WHERE status='done' AND username=?", (user.lower(),)).fetchone()
+            if r:
+                me = dict(r)
+                me["rank"] = 1 + c.execute(
+                    "SELECT COUNT(*) FROM scans WHERE status='done' AND (score > ? OR (score = ? AND finished_at < ?))",
+                    (me["score"], me["score"], me.pop("finished_at"))).fetchone()[0]
+    for i, r in enumerate(rows, 1):
+        r["rank"] = i
+    return {"entries": rows, "totals": totals, "me": me}

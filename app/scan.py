@@ -119,7 +119,7 @@ def fetch_profile_and_repos(username: str) -> tuple[dict, list[dict]]:
     with github() as gh:
         r = gh.get(f"/users/{username}")
         if r.status_code == 404:
-            raise ScanError("Santa can't find that elf on GitHub.")
+            raise ScanError("There's no GitHub user with that name.")
         if r.status_code in (403, 429):
             raise ScanError("GitHub is rate-limiting Santa. Try again in a minute.")
         r.raise_for_status()
@@ -235,12 +235,12 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
         on_stage("Looking you up on GitHub")
         profile, repos = fetch_profile_and_repos(username)
         if not repos:
-            raise ScanError("No public repos to inspect. Santa can't judge what he can't see.")
+            raise ScanError("This account has no public repos to check.")
 
         repo_stats, private_findings = [], []
-        on_stage("Waiting for a free elf")
+        on_stage("Waiting in line")
         with HEAVY_SLOTS, tempfile.TemporaryDirectory(prefix="santa-") as tmp:
-            on_stage(f"Reading {len(repos)} repos")
+            on_stage(f"Downloading {len(repos)} repos and checking for secrets")
             deadline = time.monotonic() + HEAVY_BUDGET_S
 
             def inspect(repo: dict):
@@ -272,7 +272,7 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
                                              "commit": f.get("Commit", ""), "kind": classify(f)})
                 repo_stats.append(stats)
         if not repo_stats:
-            raise ScanError("Santa couldn't open any of your repos.")
+            raise ScanError("None of the repos could be downloaded. Try again in a moment.")
 
         # Distinct leaked values, not one per commit the same key appears in.
         distinct = {(f["repo"], f["rule"], f["file"], f["kind"]) for f in private_findings}
@@ -296,7 +296,7 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
             "excerpts": excerpts,
             "commit_messages": [m for s in repo_stats for m in s["_commit_subjects"][:4]][:30],
         }
-        on_stage("Keeping secrets away from Santa")
+        on_stage("Removing secret values before the AI sees anything")
         payload = clean_obj(vault, evidence_pool)
 
         on_stage("Santa Claude is writing your letter")

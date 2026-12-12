@@ -43,7 +43,7 @@ def test_owner_sees_locations_others_never(tmp_path, monkeypatch):
 
     c.get("/auth/github/login?user=victim&as=stranger")
     r = c.get("/u/victim/owner")
-    assert "only open your own file" in r.text and "src/bot.py" not in r.text
+    assert "only open your own report" in r.text and "src/bot.py" not in r.text
     assert "src/bot.py" not in c.get("/u/victim.json").text
 
     c.post("/auth/logout")
@@ -58,3 +58,17 @@ def test_callback_rejects_bad_state(tmp_path, monkeypatch):
     c.get("/auth/github/callback?code=mock:victim&state=forged")
     r = c.get("/u/victim/owner", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/auth/github/login")
+
+
+def test_api_leaderboard_ranks_and_me(tmp_path, monkeypatch):
+    c = make_client(tmp_path, monkeypatch)
+    from app import db
+    for i, (u, score) in enumerate([("a", 90), ("b", 10), ("c", 60)]):
+        db.queue_scan(u)
+        db.save_result(u, display_name=u.upper(), avatar_url="", verdict="naughty" if score >= 50 else "nice",
+                       score=score, result={}, secrets_found=0, secrets_kept=0, repos_scanned=1, private_findings=[])
+    d = c.get("/api/leaderboard?limit=2&user=b").json()
+    assert [(e["rank"], e["username"]) for e in d["entries"]] == [(1, "a"), (2, "victim")]
+    assert d["me"]["username"] == "b" and d["me"]["rank"] == 4
+    assert d["totals"] == {"judged": 4, "naughty": 3, "nice": 1}
+    assert "src/bot.py" not in str(d)
