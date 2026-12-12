@@ -266,24 +266,36 @@ export const ledger = {
     // ── the open ledger on its stand (verdict lives on the right page)
     // the book stand and lamp hide while the wall ledger is up: they would sit right under it
     const deskSet = new THREE.Group(); g.add(deskSet); const ds = builder();
-    const BOOK = new THREE.Group(); BOOK.position.set(0.55, DESK_Y, -2.35); BOOK.rotation.x = -0.42; deskSet.add(BOOK);
+    // the stand stays put; the book is its own group so it can lie closed, rise and open (see bookPose)
     ((b) => b.at(0.55, DESK_Y, -2.35, -0.42, 0, 0, () => {
       b.box(6.4, 0.1, 0.3, M.woodDark, 0, 0.05, 0.25, 0.42, 0, 0);   // stand lip
       b.box(6.3, 4.3, 0.1, M.woodDark, 0, 2.15, -0.2);               // stand back
-      b.box(6.25, 4.3, 0.12, M.oxblood, 0, 2.15, -0.1);              // book boards
-      b.box(0.3, 4.3, 0.14, M.brass, 0, 2.15, -0.08);                // spine edge
-      for (const [x, ry] of [[-1.55, 0.05], [1.55, -0.05]]) {        // page blocks bowing from the spine
-        b.box(3.0, 4.15, 0.16, M.paper, x, 2.15, 0.0, 0, ry, 0);
-      }
-      b.box(0.06, 1.2, 0.01, M.red, 0.05, 0.2, 0.11);                // ribbon bookmark
-      for (const x of [-3.05, 3.05]) for (const y of [0.15, 4.15]) b.box(0.3, 0.3, 0.16, M.brass, x, y, -0.06); // corner guards
     }))(ds);
-    const leftPage = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 4.0), M.page);
-    leftPage.position.set(-1.55, 2.15, 0.09); leftPage.rotation.y = 0.05; BOOK.add(leftPage);
+    const BOOK = new THREE.Group(); deskSet.add(BOOK);
+    const leftHalf = new THREE.Group(), rightHalf = new THREE.Group(); BOOK.add(leftHalf, rightHalf);
+    for (const [half, sx] of [[leftHalf, -1], [rightHalf, 1]]) {
+      const hb = builder();
+      hb.box(3.125, 4.3, 0.12, M.oxblood, sx * 1.5625, 2.15, -0.1);   // board
+      hb.box(3.0, 4.15, 0.16, M.paper, sx * 1.55, 2.15, 0.0, 0, -sx * 0.05, 0); // page block bowing from the spine
+      for (const y of [0.15, 4.15]) hb.box(0.3, 0.3, 0.16, M.brass, sx * 3.05, y, -0.06); // corner guards
+      if (sx < 0) hb.box(0.06, 1.2, 0.01, M.red, -0.05, 0.2, 0.11);   // ribbon bookmark
+      hb.flush(half);
+    }
+    { const sb = builder(); sb.box(0.3, 4.3, 0.14, M.brass, 0, 2.15, -0.08); sb.flush(BOOK); } // spine edge
+    const easeIO = k => k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, clamp01 = k => Math.min(1, Math.max(0, k));
+    // r: 0 lying closed on the desk .. 1 upright on the stand; o: 0 closed .. 1 open
+    function bookPose(r, o) {
+      const er = easeIO(r), eo = easeIO(o);
+      BOOK.position.set(2.1 + (0.55 - 2.1) * eo, DESK_Y + 0.2 * (1 - er) + 0.9 * Math.sin(Math.PI * er), -0.05 + (-2.35 + 0.05) * er + 0.7 * Math.sin(Math.PI * er));
+      BOOK.rotation.x = -Math.PI / 2 + (Math.PI / 2 - 0.42) * er;
+      rightHalf.rotation.y = -Math.PI * (1 - eo); rightHalf.position.z = 0.17 * (1 - eo);
+    }
+    const BOOK_RISE = 0.9, BOOK_OPEN_AT = 0.75, BOOK_OPEN = 1.05; // seconds
+    bookPose(1, 1);
 
     // ── desk things
     // banker's lamp, back left
-    ((b) => b.at(-2.4, DESK_Y, -3.2, 0, 0.3, 0, () => {
+    ((b) => b.at(-4.2, DESK_Y, -3.0, 0, 0.3, 0, () => {
       b.cyl(0.38, 0.45, 0.12, 16, M.brass, 0, 0.06, 0);
       b.cyl(0.04, 0.04, 1.5, 8, M.brass, 0, 0.8, 0);
       b.box(0.04, 0.04, 0.5, M.brass, 0, 1.52, 0.22);
@@ -291,8 +303,8 @@ export const ledger = {
       b.cyl(0.02, 0.02, 0.5, 4, M.brass, 0.25, 1.05, 0.38);
     }))(ds);
     ds.flush(deskSet);
-    const lampBulb = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.0, 8), M.bulb); lampBulb.rotation.z = Math.PI / 2; lampBulb.position.set(-2.4 + Math.sin(0.3) * 0.45, DESK_Y + 1.45, -3.2 + Math.cos(0.3) * 0.45); deskSet.add(lampBulb);
-    const lamp = new THREE.PointLight(0xffc27a, 26, 10, 1.6); lamp.position.set(-2.1, DESK_Y + 1.2, -2.6); g.add(lamp);
+    const lampBulb = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.0, 8), M.bulb); lampBulb.rotation.z = Math.PI / 2; lampBulb.position.set(-4.2 + Math.sin(0.3) * 0.45, DESK_Y + 1.45, -3.0 + Math.cos(0.3) * 0.45); deskSet.add(lampBulb);
+    const lamp = new THREE.PointLight(0xffc27a, 26, 10, 1.6); lamp.position.set(-3.6, DESK_Y + 1.2, -2.4); g.add(lamp);
     // inkwell + quill, stack of files, mug, spike of receipts
     b.cyl(0.2, 0.24, 0.28, 10, M.glass, -2.6, DESK_Y + 0.14, -0.8); b.cyl(0.18, 0.18, 0.18, 10, M.ink, -2.6, DESK_Y + 0.1, -0.8);
     b.cyl(0.012, 0.03, 1.0, 5, M.white, -2.55, DESK_Y + 0.62, -0.8, 0.3, 0, -0.35);
@@ -405,9 +417,9 @@ export const ledger = {
 
     const anchors = {
       waiting: { pos: [TW.x, TW.y + 1.8, TW.z - 0.5], rot: [PAPER_TILT, 0, 0], width: PAPER.width, px: PAPER.px, states: ["waiting"], dynamic: true },
-      verdict: { pos: [0.55 - 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 540, states: ["verdict"], dynamic: true }, // left page
+      verdict: { pos: [0.55 - 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 400, states: ["verdict"], dynamic: true }, // printed on the left page
       evidence: { pos: [0.55 - 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 640, states: ["verdict"], dynamic: true }, // left page
-      roomboard: { pos: [0.55 + 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 560, states: ["verdict"], dynamic: true }, // right page
+      roomboard: { pos: [0.55 + 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 400, states: ["verdict"], dynamic: true }, // printed on the right page
       card: { pos: [3.55, DESK_Y + 1.62, -0.72], rot: [-0.12, -0.22, 0], width: 2.0, px: 520, states: ["card"] },
       leaderboard: { pos: [0, 5.5, -7.22], rot: [0, 0, 0], width: 13, px: 1240, states: ["leaderboard"] },
     };
@@ -416,7 +428,7 @@ export const ledger = {
       group: g, overlay, anchors,
       shots: {
         waiting: { pos: [-4.7, 4.5, 1.9], look: [-5.6, 3.05, -1.3] },
-        verdict: { pos: [0.55, 4.97, 0.48], look: [0.55, 3.38, -3.08], minAspect: 1.7, dock: { pos: [1.4, 6.3, 0.6], look: [1.1, 4.7, -3.8] } }, // square-on to the letter, leaderboard beside it
+        verdict: { pos: [0.55, 5.98, 1.91], look: [0.55, 3.7, -3.2], minAspect: 1.6, dock: { pos: [1.4, 6.3, 0.6], look: [1.1, 4.7, -3.8] } }, // square-on to the letter, leaderboard beside it
         card: { pos: [2.46, 3.98, 3.12], look: [3.55, 3.35, -0.72] }, // pulled back: the card holds the share block
         leaderboard: { pos: [0, 6.7, 3.6], look: [0, 6.25, -7.4] },
         owner: { pos: [-6.0, 3.0, 3.2], look: [-7.2, 1.9, -3.4] }, // the open drawer: backdrop for the owner's file
@@ -430,18 +442,9 @@ export const ledger = {
           v3.set(TW.x + tws.cx, TW.y + 0.95 + 0.38, TW.z - 0.42 + 0.02).addScaledVector(up, h / 2);
           obj.position.copy(v3); obj.quaternion.setFromEuler(e3.set(PAPER_TILT, 0, 0));
           bailOverlay.position.set(TW.x + tws.cx, TW.y + 0.95, TW.z - 0.42);
-        } else if (name === "verdict") {
-          // letter rests on the lip of the left-hand page, whatever its height
-          const h = Math.min(hWorld, 4.1);
-          up.set(0, Math.cos(-0.42), Math.sin(-0.42));
-          v3.set(0.55 - 1.55, DESK_Y, -2.35).addScaledVector(up, 0.15 + h / 2).add(new THREE.Vector3(0, 0, 0.12).applyEuler(e3.set(-0.42, 0, 0)));
-          obj.position.copy(v3); obj.quaternion.setFromEuler(e3.set(-0.42, 0, 0));
-          tws.verdictH = h;
-        } else if (name === "roomboard") {
-          // top-aligned with the letter, standing on the desk past the book's right edge
-          const h = Math.min(hWorld, 4.1), top = 0.15 + Math.max(h, tws.verdictH ?? h);
-          up.set(0, Math.cos(-0.42), Math.sin(-0.42));
-          v3.set(0.55 + 1.55, DESK_Y, -2.35).addScaledVector(up, top - h / 2).add(new THREE.Vector3(0, 0, 0.12).applyEuler(e3.set(-0.42, 0, 0)));
+        } else if (name === "verdict" || name === "roomboard") {
+          // printed on the open book: centred on its page block (pages are a fixed height in CSS)
+          v3.set(name === "verdict" ? -1.55 : 1.55, 2.15, 0.1).applyEuler(e3.set(-0.42, 0, 0)).add(up.set(0.55, DESK_Y, -2.35));
           obj.position.copy(v3); obj.quaternion.setFromEuler(e3.set(-0.42, 0, 0));
         } else if (name === "evidence") {
           // top-aligned with the letter on the left-hand page
@@ -462,8 +465,16 @@ export const ledger = {
         else if (evt === "stampRun") stampAnim = { t: 0, fired: false }; // not used by the site: the mark animates on its own
         else if (evt === "stampAt") tws.stampAt = data; // letter px from its top-left: where the mark will land
         else if (evt === "target") deskSet.visible = data !== "leaderboard";
+        else if (evt === "bookClose") { tws.bookT = null; bookPose(0, 0); }       // lying shut on the desk, waiting for the camera
+        else if (evt === "bookOpen") tws.bookT = performance.now();             // rise, then open (wall clock: app.js reveals the pages on a timer)
+        else if (evt === "bookOpenNow") { tws.bookT = null; bookPose(1, 1); }
       },
       update(dt, t) {
+        if (tws.bookT != null) {
+          const bt = (performance.now() - tws.bookT) / 1000;
+          bookPose(clamp01(bt / BOOK_RISE), clamp01((bt - BOOK_OPEN_AT) / BOOK_OPEN));
+          if (bt >= BOOK_OPEN_AT + BOOK_OPEN) { tws.bookT = null; bookPose(1, 1); }
+        }
         lamp.intensity = 26 + Math.sin(t * 13) * 0.3;
         fire.intensity = 16 + Math.sin(t * 9) * 2 + Math.sin(t * 23) * 1.5;
         minH.rotation.z = -t * 0.05; hourH.rotation.z = -t * 0.004 - 1.2;

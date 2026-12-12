@@ -16,6 +16,8 @@ let everRendered = false; // once 3D has shown, this session never downgrades to
 const docked = () => innerWidth < 700;
 const T = new URLSearchParams(location.search).has("shots") ? (window.__t = {}) : {}; // screenshot timing hooks
 let world = null, page = "index", STATE = "landing", BACKDROP = false;
+let openedFor = null, bookSeq = 0; // the verdict book opens once per person; returning to the same one skips it
+const verdictUser = () => document.querySelector(".verdict .handle")?.textContent.trim().replace(/^@/, "") ?? null;
 
 function readPage() {
   page = (document.body.className.match(/page-(\w+)/) || [])[1] || "index";
@@ -113,7 +115,7 @@ function stampDecal() {
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function boardRow(e, me) {
   return `<li class="rb-row${me ? " is-me" : ""}"><span class="rb-rank">${e.rank}</span><a class="rb-name" href="/u/${encodeURIComponent(e.username)}">@${esc(e.username)}</a>`
-    + `<span class="rb-verdict rb-${e.verdict === "naughty" ? "naughty" : "nice"}">${e.verdict === "naughty" ? "Naughty" : "Nice"}</span><span class="rb-score">${e.score}</span>${e.demo ? '<span class="demo-tag">Live demo: planted repo</span>' : ""}</li>`;
+    + `<span class="rb-verdict rb-${e.verdict === "naughty" ? "naughty" : "nice"}">${e.verdict === "naughty" ? "Naughty" : "Nice"}</span><span class="rb-score">${e.score}</span></li>`;
 }
 async function fillBoard() {
   const box = document.querySelector(".roomboard"), user = box?.dataset.user; if (!box) return;
@@ -152,6 +154,9 @@ function setupPage() {
   const cta = $("[data-anchor=owner-cta]"), letter = $(".verdict");
   if (cta && letter) { delete cta.dataset.anchor; letter.append(cta); }
   if (page === "verdict") roomBoard();
+  bookSeq++;
+  if (page === "verdict") { const fresh = verdictUser() !== openedFor; world.emit(fresh ? "bookClose" : "bookOpenNow"); root.classList.toggle("book-closed", fresh); }
+  else root.classList.remove("book-closed");
   const paper = $(".waiting"); // grab it now: CSS3D detaches it from the document until its first render
   if (!BACKDROP) document.querySelectorAll("[data-anchor]").forEach(el => { if (el.dataset.anchor !== "counter" && !(page === "index" && el.dataset.anchor === "leaderboard")) world.attach(el, el.dataset.anchor); });
   root.classList.toggle("world-backdrop", BACKDROP);
@@ -231,7 +236,13 @@ async function boot() {
   world.onArrive = s => {
     T.arrive = performance.now();
     if (s === "verdict") {
-      setTimeout(stampDecal, 350); // the mark thumps onto the page; no 3D stamp
+      if (root.classList.contains("book-closed")) {
+        // the closed book rises and opens (ledger.js, ~1.8 s); the printed pages appear as it lands open
+        const user = verdictUser(), seq = ++bookSeq;
+        world.emit("bookOpen");
+        setTimeout(() => { if (seq !== bookSeq) return; root.classList.remove("book-closed"); openedFor = user; }, 1650);
+        setTimeout(() => { if (seq === bookSeq) stampDecal(); }, 2050);
+      } else setTimeout(stampDecal, 350);
     }
     if (s === "waiting") typer?.start();
   };
@@ -252,7 +263,7 @@ function goFlat(why) {
   console.warn("3D unavailable, staying flat:", why);
   try { world?.dispose(); } catch {}
   world = null; window.scanNavigate = null;
-  root.classList.add("flat"); root.classList.remove("has-world", "world-backdrop");
+  root.classList.add("flat"); root.classList.remove("has-world", "world-backdrop", "book-closed");
   bindCopy(); loader?.fail();
 }
 // Reveal once real frames have rendered. Only visible time counts; the loader's own 15 s budget decides giving up.
