@@ -12,16 +12,17 @@ def share_info(scan: dict, viewer: str | None) -> dict:
     url = f"{PUBLIC_URL}/u/{user}"
     own = viewer == user
     if word == "NICE":
-        lead = (f"Santa Claude audited my GitHub and I'm on the NICE list ({score}/100)" if own
-                else f"Santa Claude audited @{user}'s GitHub: NICE list ({score}/100)")
+        lead = (f"Santa Claude audited my GitHub and I'm on the NICE list (naughtiness {score}/100)" if own
+                else f"Santa Claude audited @{user}'s GitHub: NICE list (naughtiness {score}/100)")
         tail = "Are you naughty or nice?"
     else:
-        lead = (f"Santa Claude audited my GitHub and I'm on the NAUGHTY list ({score}/100)" if own
-                else f"Santa Claude audited @{user}'s GitHub: NAUGHTY list ({score}/100)")
+        lead = (f"Santa Claude audited my GitHub and I'm on the NAUGHTY list (naughtiness {score}/100)" if own
+                else f"Santa Claude audited @{user}'s GitHub: NAUGHTY list (naughtiness {score}/100)")
         tail = "Check yours before he checks it twice:"
     body = f'{lead}: "{headline}".' if headline else f"{lead}."
     post = f"{body} {tail}"
-    v = int(scan.get("finished_at") or 0)
+    from .card import CARD_VERSION
+    v = f"{int(scan.get('finished_at') or 0)}{CARD_VERSION}"
     return {
         "text": f"{post} {url}",
         "url": url,

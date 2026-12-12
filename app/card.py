@@ -29,6 +29,7 @@ BRASS = "#B08D57"
 WOOD = "#2A2018"
 MANILA = "#E8D9B0"
 
+CARD_VERSION = 2  # bump when the layout changes so cached PNGs are redrawn
 CACHE_DIR = Path(os.environ.get("SANTA_CARDS", Path(os.environ.get("SANTA_DB", "data/santa.db")).parent / "cards"))
 
 
@@ -147,8 +148,10 @@ def render(scan: dict, secrets_seen: int = 0) -> bytes:
     d = ImageDraw.Draw(img)
 
     # Title line with the red rule under it.
-    label = font(BODY_BOLD, 21)
-    d.text((m + 40, m + 34), "NORTH POLE RECORDS DEPT.  ·  NAUGHTY OR NICE LIST", font=label, fill=CARBON)
+    d.text((m + 40, m + 22), "Santa Claude's Naughty List", font=font(TYPE, 40), fill=INK)
+    kicker = font(BODY_BOLD, 18)
+    kt = "NORTH POLE RECORDS DEPT."
+    d.text((W - m - 40 - text_w(d, kt, kicker), m + 40), kt, font=kicker, fill=CARBON)
     d.line([m + 16, m + 78, W - m - 16, m + 78], fill=STAMP, width=3)
 
     # Avatar.
@@ -170,6 +173,7 @@ def render(scan: dict, secrets_seen: int = 0) -> bytes:
     d.text((col_x - 4, av_y + 104), word, font=vf, fill=accent)
     score_x = col_x + text_w(d, word, vf) + 28
     sf = font(STENCIL, 54)
+    d.text((score_x + 2, av_y + 146), "NAUGHTINESS", font=font(BODY_BOLD, 18), fill=CARBON)
     d.text((score_x, av_y + 168), f"{p['score']}/100", font=sf, fill=INK)
 
     # Headline: wraps to two lines, shrinking before it would ever overflow.
@@ -210,7 +214,7 @@ def render(scan: dict, secrets_seen: int = 0) -> bytes:
 def cached_card(scan: dict, secrets_seen: int) -> Path:
     """One file per verdict: a rescan changes finished_at, so it gets a fresh image."""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    path = CACHE_DIR / f"{scan['username']}-{int(scan.get('finished_at') or 0)}-{secrets_seen}.png"
+    path = CACHE_DIR / f"{scan['username']}-{int(scan.get('finished_at') or 0)}-{secrets_seen}-v{CARD_VERSION}.png"
     if not path.exists():
         for old in CACHE_DIR.glob(f"{scan['username']}-*.png"):
             old.unlink(missing_ok=True)
