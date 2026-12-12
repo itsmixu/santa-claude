@@ -5,12 +5,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, db, fixprompt
+from . import auth, card, db, fixprompt, share
 from .redact import SecretLeak
 from .scan import USERNAME_RE, ScanError, scan_user
 
@@ -26,6 +26,8 @@ app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 _pool = ThreadPoolExecutor(max_workers=MAX_ACTIVE_SCANS, thread_name_prefix="scan")
 _tasks: set[asyncio.Task] = set()
+# One thread for card rendering so image work never competes with more than one scan slot.
+_card_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="card")
 
 
 def start_scan(username: str) -> None:
@@ -108,7 +110,17 @@ def scan_json(username: str):
     }
 
 
-@app.get("/u/{username}", response_class=HTMLResponse)
+@app.api_route("/u/{username}/card.png", methods=["GET", "HEAD"])
+async def card_png(username: str):
+    s = db.get_scan(username)
+    if not s or s["status"] != "done":
+        return Response(status_code=404)
+    path = await asyncio.get_running_loop().run_in_executor(
+        _card_pool, card.cached_card, s, db.counters()["secrets_seen"])
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.api_route("/u/{username}", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def verdict_page(request: Request, username: str):
     s = db.get_scan(username)
     if not s:
@@ -117,7 +129,8 @@ def verdict_page(request: Request, username: str):
         return render(request, "pending.html", scan=s)
     if s["status"] == "error":
         return render(request, "error.html", scan=s)
-    return render(request, "verdict.html", scan=s, r=s["result"])
+    return render(request, "verdict.html", scan=s, r=s["result"],
+                  share=share.share_info(s, request.session.get("login")))
 
 
 @app.get("/u/{username}/owner", response_class=HTMLResponse)

@@ -11,6 +11,7 @@ dependencies = [
   "anthropic>=0.70",
   "pydantic>=2.9",
   "itsdangerous>=2.2.0",
+  "pillow>=13.0.0",
 ]
 
 [dependency-groups]

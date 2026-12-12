@@ -1,0 +1,41 @@
+import io
+import os
+
+from PIL import Image
+
+from test_owner import make_client
+
+
+def test_card_png_and_meta_tags(tmp_path, monkeypatch):
+    monkeypatch.setenv("SANTA_CARDS", str(tmp_path / "cards"))
+    import importlib
+    from app import card
+    importlib.reload(card)
+    c = make_client(tmp_path, monkeypatch)
+
+    r = c.get("/u/victim/card.png")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert Image.open(io.BytesIO(r.content)).size == (1200, 630)
+    assert c.head("/u/victim/card.png").status_code == 200
+    assert c.get("/u/nobody/card.png").status_code == 404
+
+    assert c.head("/u/victim").status_code == 200
+    html = c.get("/u/victim").text
+    for tag in ('property="og:image" content="https://verycoolproject.com/u/victim/card.png?v=',
+                'name="twitter:card" content="summary_large_image"',
+                'property="og:url" content="https://verycoolproject.com/u/victim"',
+                "https://x.com/intent/post?", "Download image", "Copy link"):
+        assert tag in html, tag
+    assert "src/bot.py" not in html  # locations stay owner-only
+
+
+def test_card_cache_follows_rescan(tmp_path, monkeypatch):
+    monkeypatch.setenv("SANTA_CARDS", str(tmp_path / "cards"))
+    import importlib
+    from app import card
+    importlib.reload(card)
+    scan = {"username": "u", "display_name": "U", "avatar_url": "", "verdict": "nice", "score": 10,
+            "finished_at": 100, "result": {"headline": "h", "secrets": {"total": 0}, "repo_names": ["a"]}}
+    p1 = card.cached_card(scan, 0)
+    p2 = card.cached_card({**scan, "finished_at": 200}, 0)
+    assert p1 != p2 and p2.exists() and not p1.exists()

@@ -1,5 +1,22 @@
 {% extends "base.html" %}
 {% block title %}@{{ scan.username }} is {{ scan.verdict }} · Santa Claude{% endblock %}
+{% block head %}
+  <meta name="description" content="{{ share.description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Santa Claude's Naughty List">
+  <meta property="og:title" content="{{ share.title }}">
+  <meta property="og:description" content="{{ share.description }}">
+  <meta property="og:url" content="{{ share.url }}">
+  <meta property="og:image" content="{{ share.image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ share.title }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ share.title }}">
+  <meta name="twitter:description" content="{{ share.description }}">
+  <meta name="twitter:image" content="{{ share.image_url }}">
+  <script src="/static/share.js" defer></script>
+{% endblock %}
 {% block body_class %}page-verdict verdict-{{ scan.verdict }}{% endblock %}
 {% block content %}
 <article id="verdict" class="verdict" data-anchor="verdict" data-verdict="{{ scan.verdict }}" data-score="{{ scan.score }}">
@@ -31,7 +48,7 @@
     </ul>
   </section>
   {% endif %}
-  <nav class="actions"><a href="#card" data-go="card">View your shareable card</a><a href="/leaderboard">View the leaderboard</a></nav>
+  <nav class="actions"><a href="#card" data-go="card">Share your verdict</a><a href="/leaderboard">View the leaderboard</a></nav>
 </article>
 
 <aside id="card" class="card" data-anchor="card" data-verdict="{{ scan.verdict }}">
@@ -45,6 +62,19 @@
   </dl>
   {% if r.secrets.total %}<p class="rotate">Leaked a key? Rotate it now. Deleting it doesn't un-leak it.</p>{% endif %}
   <p class="card-url">verycoolproject.com/u/{{ scan.username }}</p>
+  <div class="share" data-share-url="{{ share.url }}" data-share-image="{{ share.image_path }}" data-share-filename="{{ share.filename }}">
+    <img class="share-image" src="{{ share.image_path }}" alt="Share card: {{ share.title }}" width="1200" height="630" loading="lazy">
+    <label class="share-text-label" for="share-text">Example post</label>
+    <textarea id="share-text" class="share-text" readonly rows="4">{{ share.text }}</textarea>
+    <div class="share-buttons">
+      <button type="button" class="share-native" data-share-action="native" hidden>Share</button>
+      <a class="share-x" href="{{ share.x_url }}" target="_blank" rel="noopener">Post on X</a>
+      <button type="button" class="share-copy-text" data-share-action="copy-text">Copy text</button>
+      <a class="share-download" href="{{ share.image_path }}" download="{{ share.filename }}">Download image</a>
+      <button type="button" class="share-copy-link" data-share-action="copy-link">Copy link</button>
+    </div>
+    <p class="share-status" role="status" aria-live="polite"></p>
+  </div>
   <nav class="actions"><a href="#verdict" data-go="verdict">Back to Santa's letter</a><a href="/">Check someone else</a></nav>
 </aside>
 
