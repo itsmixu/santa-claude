@@ -26,7 +26,6 @@
       <h1 class="verdict-word">{{ "NAUGHTY" if scan.verdict == "naughty" else "NICE" }}</h1>
       <p class="score">Naughtiness {{ scan.score }}/100{% if r.secrets.total %} · <span class="secrets-exposed">{{ r.secrets.total }} exposed secret{{ "s" if r.secrets.total != 1 }}</span>{% endif %}</p>
       <p class="headline">{{ r.headline }}</p>
-      {% if r.demo %}<p class="demo-tag">Live demo: a real run on a repo we planted with fake keys.</p>{% endif %}
     </div>
   </header>
 
@@ -53,7 +52,7 @@
   <h2>Leaderboard</h2>
   <p class="rb-sub">{% if ranked.me %}You are #{{ ranked.me.rank }} of {{ ranked.totals.judged }}{% else %}Naughtiest first{% endif %}</p>
   <ol>
-    {% for e in ranked.entries %}<li class="rb-row{% if e.username == scan.username %} is-me{% endif %}"><span class="rb-rank">{{ e.rank }}</span><a class="rb-name" href="/u/{{ e.username }}">@{{ e.username }}</a><span class="rb-verdict rb-{{ e.verdict }}">{{ "Naughty" if e.verdict == "naughty" else "Nice" }}</span><span class="rb-score">{{ e.score }}</span>{% if e.demo %}<span class="demo-tag">Live demo: planted repo</span>{% endif %}</li>
+    {% for e in ranked.entries %}<li class="rb-row{% if e.username == scan.username %} is-me{% endif %}"><span class="rb-rank">{{ e.rank }}</span><a class="rb-name" href="/u/{{ e.username }}">@{{ e.username }}</a><span class="rb-verdict rb-{{ e.verdict }}">{{ "Naughty" if e.verdict == "naughty" else "Nice" }}</span><span class="rb-score">{{ e.score }}</span></li>
     {% endfor %}
     {% if ranked.me and not (ranked.entries|selectattr("username", "eq", scan.username)|list) %}<li class="rb-gap">…</li><li class="rb-row is-me"><span class="rb-rank">{{ ranked.me.rank }}</span><a class="rb-name" href="/u/{{ ranked.me.username }}">@{{ ranked.me.username }}</a><span class="rb-verdict rb-{{ ranked.me.verdict }}">{{ "Naughty" if ranked.me.verdict == "naughty" else "Nice" }}</span><span class="rb-score">{{ ranked.me.score }}</span></li>{% endif %}
   </ol>

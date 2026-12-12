@@ -29,7 +29,7 @@ BRASS = "#B08D57"
 WOOD = "#2A2018"
 MANILA = "#E8D9B0"
 
-CARD_VERSION = 3  # bump when the layout changes so cached PNGs are redrawn
+CARD_VERSION = 4  # bump when the layout changes so cached PNGs are redrawn
 CACHE_DIR = Path(os.environ.get("SANTA_CARDS", Path(os.environ.get("SANTA_DB", "data/santa.db")).parent / "cards"))
 
 
@@ -154,8 +154,8 @@ def render(scan: dict, secrets_seen: int = 0) -> bytes:
     # Title line with the red rule under it.
     d.text((m + 40, m + 22), "Santa Claude's Naughty List", font=font(TYPE, 40), fill=INK)
     kicker = font(BODY_BOLD, 18)
-    kt = "LIVE DEMO · PLANTED REPO, FAKE KEYS" if p["demo"] else "NORTH POLE RECORDS DEPT."
-    d.text((W - m - 40 - text_w(d, kt, kicker), m + 40), kt, font=kicker, fill=STAMP if p["demo"] else CARBON)
+    kt = "NORTH POLE RECORDS DEPT."
+    d.text((W - m - 40 - text_w(d, kt, kicker), m + 40), kt, font=kicker, fill=CARBON)
     d.line([m + 16, m + 78, W - m - 16, m + 78], fill=STAMP, width=3)
 
     # Avatar.

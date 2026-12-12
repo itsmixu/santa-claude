@@ -89,8 +89,7 @@ def test_demo_owner_view_open_to_any_signed_in_user_only_for_demo(tmp_path, monk
     assert "Demo report" in r.text and "src/config.py" in r.text and "github.com/live-demo" not in r.text
     r = c.get("/u/victim/owner")  # the same stranger still can't open a real account
     assert "only open your own report" in r.text and "src/bot.py" not in r.text
-    assert "Live demo: a real run on a repo we planted with fake keys." in c.get("/u/live-demo").text
-    assert "Live demo: a real run on a repo we planted with fake keys." in c.get("/u/live-demo").text.split("og:description")[1][:200]
+    assert "demo-tag" not in c.get("/u/live-demo").text  # no visible badge; the letter itself says the keys are planted
 
 
 def test_demo_never_calls_github(monkeypatch):

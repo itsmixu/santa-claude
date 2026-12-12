@@ -3,7 +3,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEMO_USER = "live-demo"
-DEMO_LABEL = "Live demo: a real run on a repo we planted with fake keys."
 BUNDLE = HERE / "plantbuddy.bundle"
 AVATAR = HERE / "avatar.png"
 AVATAR_PATH = "/demo/avatar.png"

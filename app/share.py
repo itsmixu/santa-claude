@@ -33,8 +33,7 @@ def share_info(scan: dict, viewer: str | None) -> dict:
         "image_path": f"/u/{user}/card.png?v={v}",
         "image_url": f"{PUBLIC_URL}/u/{user}/card.png?v={v}",
         "title": f"@{user} is on the {word} list · Santa Claude",
-        "description": (f"{demo.DEMO_LABEL} " if demo.is_demo(user) else "")
-                       + (f"{headline}. " if headline else "")
+        "description": (f"{headline}. " if headline else "")
                        + f"Naughtiness {score}/100, {(r.get('secrets') or {}).get('total', 0)} exposed secrets. "
                          "Are you naughty or nice?",
         "filename": f"santa-claude-{user}.png",
