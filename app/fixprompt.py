@@ -16,7 +16,9 @@ ROTATE_LINKS = {
 
 
 def env_name(rule: str) -> str:
-    return RULE_NAMES.get(rule) or rule.upper().replace("-", "_").removesuffix("_TOKEN") + "_TOKEN"
+    special = {"generic-api-key": "API_KEY", "jwt": "JWT_SECRET", "private-key": "PRIVATE_KEY"}
+    name = RULE_NAMES.get(rule) or special.get(rule) or rule.upper().replace("-", "_")
+    return name if name.endswith(("KEY", "TOKEN", "SECRET", "URL", "PASSWORD", "ID")) else name + "_TOKEN"
 
 
 def rotate_link(rule: str) -> str | None:
@@ -33,6 +35,8 @@ def group(username: str, rows: list[dict]) -> list[dict]:
             "env": env_name(r["rule"]), "rotate": rotate_link(r["rule"]), "sightings": [],
         })
         sha = r["commit_sha"] or ""
+        if any(x["line"] == r["line"] and x["commit"] == sha[:10] for x in g["sightings"]):
+            continue
         g["sightings"].append({
             "line": r["line"], "commit": sha[:10],
             "url": f"https://github.com/{username}/{r['repo']}/blob/{sha or 'HEAD'}/{r['file']}#L{r['line']}",
