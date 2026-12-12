@@ -6,9 +6,13 @@ scan ends. Every outbound payload goes through `Vault.clean()`, then `Vault.asse
 import json
 import os
 import re
+import shutil
 import subprocess
+from pathlib import Path
 
-GITLEAKS = os.environ.get("GITLEAKS_BIN", "gitleaks")
+_LOCAL_GITLEAKS = Path(__file__).resolve().parent.parent / "bin" / "gitleaks"
+# Env override, else PATH (the server), else the copy run-local.sh downloads into ./bin.
+GITLEAKS = os.environ.get("GITLEAKS_BIN") or shutil.which("gitleaks") or str(_LOCAL_GITLEAKS)
 MASK = "[REDACTED BY SANTA]"
 
 # A second net for key-shaped strings gitleaks may not have flagged.
