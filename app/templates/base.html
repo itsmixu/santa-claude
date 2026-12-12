@@ -5,10 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% block head %}{% endblock %}
   <title>{% block title %}Santa Claude's Naughty List{% endblock %}</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=2">
   <script>(function(){var d=document.documentElement;if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&location.search.indexOf("flat")<0){d.classList.add("world-pending");setTimeout(function(){d.classList.remove("world-pending")},6000);}})();</script>
   <script type="importmap">{ "imports": { "three": "/static/world/vendor/three.module.min.js" } }</script>
-  <script type="module" src="/static/world/app.js"></script>
+  <link rel="modulepreload" href="/static/world/vendor/three.module.min.js">
+  <link rel="modulepreload" href="/static/world/vendor/CSS3DRenderer.js">
+  <link rel="modulepreload" href="/static/world/vendor/BufferGeometryUtils.js">
+  <link rel="modulepreload" href="/static/world/world.js">
+  <link rel="modulepreload" href="/static/world/terrain.js">
+  <link rel="modulepreload" href="/static/world/exterior.js">
+  <link rel="modulepreload" href="/static/world/kit3d.js">
+  <link rel="modulepreload" href="/static/world/ledger.js">
+  <link rel="modulepreload" href="/static/world/sfx.js">
+  <script type="module" src="/static/world/app.js?v=2"></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <div id="world" aria-hidden="true"></div>
