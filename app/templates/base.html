@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% block head %}{% endblock %}
   <title>{% block title %}Santa Claude's Naughty List{% endblock %}</title>
-  <link rel="stylesheet" href="/static/style.css?v=8">
+  <link rel="stylesheet" href="/static/style.css?v=9">
+  <script>document.documentElement.dataset.chrome=(/[?&]chrome=([abc])/.exec(location.search)||[])[1]||"a";</script>
   <script>/* loading cover: hides the flat page until the 3D scene has rendered, or gives up after 15 s of visible time */
 (function(){var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||/[?&]flat/.test(location.search))return;
 try{var c=document.createElement("canvas"),g=c.getContext("webgl2")||c.getContext("webgl");if(!g)return;var x=g.getExtension("WEBGL_lose_context");x&&x.loseContext();}catch(e){return;}
@@ -14,19 +15,19 @@ function set(v){p=Math.max(p,v);var b=document.getElementById("loader-bar");if(b
 try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(/\/static\/world\//.test(e.name)&&!seen[e.name]){seen[e.name]=1;set(0.04+0.7*Math.min(1,++n/10));}});}).observe({type:"resource",buffered:true});}catch(e){}
 var L=window.worldLoader={stage:set,gaveUp:false,done:function(){set(1);setTimeout(function(){d.classList.remove("world-loading");},300);},fail:function(){d.classList.remove("world-loading");}};
 var t=setInterval(function(){var now=Date.now();if(!document.hidden)vis+=now-last;last=now;if(!d.classList.contains("world-loading"))return clearInterval(t);if(vis>15000){clearInterval(t);L.gaveUp=true;L.fail();}},250);})();</script>
-  <script defer src="/static/poll.js?v=8"></script>
-  <script defer src="/static/share.js?v=8"></script>
-  <script type="importmap">{"imports": {"three": "/static/world/vendor/three.module.min.js?v=8", "/static/world/vendor/CSS3DRenderer.js": "/static/world/vendor/CSS3DRenderer.js?v=8", "/static/world/vendor/BufferGeometryUtils.js": "/static/world/vendor/BufferGeometryUtils.js?v=8", "/static/world/world.js": "/static/world/world.js?v=8", "/static/world/terrain.js": "/static/world/terrain.js?v=8", "/static/world/exterior.js": "/static/world/exterior.js?v=8", "/static/world/kit3d.js": "/static/world/kit3d.js?v=8", "/static/world/ledger.js": "/static/world/ledger.js?v=8", "/static/world/sfx.js": "/static/world/sfx.js?v=8", "/static/world/vendor/three.module.min.js": "/static/world/vendor/three.module.min.js?v=8"}}</script>
-  <link rel="modulepreload" href="/static/world/vendor/three.module.min.js?v=8">
-  <link rel="modulepreload" href="/static/world/vendor/CSS3DRenderer.js?v=8">
-  <link rel="modulepreload" href="/static/world/vendor/BufferGeometryUtils.js?v=8">
-  <link rel="modulepreload" href="/static/world/world.js?v=8">
-  <link rel="modulepreload" href="/static/world/terrain.js?v=8">
-  <link rel="modulepreload" href="/static/world/exterior.js?v=8">
-  <link rel="modulepreload" href="/static/world/kit3d.js?v=8">
-  <link rel="modulepreload" href="/static/world/ledger.js?v=8">
-  <link rel="modulepreload" href="/static/world/sfx.js?v=8">
-  <script type="module" src="/static/world/app.js?v=8"></script>
+  <script defer src="/static/poll.js?v=9"></script>
+  <script defer src="/static/share.js?v=9"></script>
+  <script type="importmap">{"imports": {"three": "/static/world/vendor/three.module.min.js?v=9", "/static/world/vendor/CSS3DRenderer.js": "/static/world/vendor/CSS3DRenderer.js?v=9", "/static/world/vendor/BufferGeometryUtils.js": "/static/world/vendor/BufferGeometryUtils.js?v=9", "/static/world/world.js": "/static/world/world.js?v=9", "/static/world/terrain.js": "/static/world/terrain.js?v=9", "/static/world/exterior.js": "/static/world/exterior.js?v=9", "/static/world/kit3d.js": "/static/world/kit3d.js?v=9", "/static/world/ledger.js": "/static/world/ledger.js?v=9", "/static/world/sfx.js": "/static/world/sfx.js?v=9", "/static/world/vendor/three.module.min.js": "/static/world/vendor/three.module.min.js?v=9"}}</script>
+  <link rel="modulepreload" href="/static/world/vendor/three.module.min.js?v=9">
+  <link rel="modulepreload" href="/static/world/vendor/CSS3DRenderer.js?v=9">
+  <link rel="modulepreload" href="/static/world/vendor/BufferGeometryUtils.js?v=9">
+  <link rel="modulepreload" href="/static/world/world.js?v=9">
+  <link rel="modulepreload" href="/static/world/terrain.js?v=9">
+  <link rel="modulepreload" href="/static/world/exterior.js?v=9">
+  <link rel="modulepreload" href="/static/world/kit3d.js?v=9">
+  <link rel="modulepreload" href="/static/world/ledger.js?v=9">
+  <link rel="modulepreload" href="/static/world/sfx.js?v=9">
+  <script type="module" src="/static/world/app.js?v=9"></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <div id="world" aria-hidden="true"></div>

@@ -17,6 +17,14 @@ Rejected: Booking (police mugshot) and Board (split-flap departures). Labs and s
 - No other fonts. No Inter, no system-ui as a visible face.
 - Labels are Courier Prime 13px, uppercase, letter-spacing .1em, in Carbon.
 
+### Cabin chrome (header plates, counter strip, scan status, buttons)
+- The persistent UI around the paper uses **Fraunces** (soft serif, 600, `SOFT 100`); option b puts the
+  site title in **Mountains of Christmas** 700. Paper, letter and typewriter text keep Special Elite / Courier Prime.
+- Three looks, picked by `html[data-chrome]` (`?chrome=a|b|c` to preview, default **a** until Miko picks):
+  a Felt (cranberry `#7D1F27`, cream stitching `#F8ECD2`), b Gingerbread (brown `#8B4A22`, white icing),
+  c Gift tag (cream `#F7EFDC`, evergreen `#1E4D36`, red string). Primary button filled, secondary outlined.
+- All fonts are vendored as Latin-subset woff2 in `app/static/fonts/` with their licences. No font CDN.
+
 ## Colour (named, nothing else)
 
 | Name | Hex | Use |
