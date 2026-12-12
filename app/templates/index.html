@@ -3,18 +3,16 @@
 {% block content %}
 <section class="landing" data-anchor="landing-form">
   <h1>Naughty or nice?</h1>
-  <p class="lede">Santa's workshop is offline, so Santa Claude is auditing developers for him.
-    Give him a GitHub username and he'll read your latest public repos for leaked secrets and code slop.</p>
+  <p class="lede">Santa Claude checks your public repos for leaked secrets and code slop.</p>
   <form class="scan-form" method="post" action="/scan">
-    <label for="username">GitHub username</label>
+    <label for="username" class="visually-hidden">GitHub username</label>
     <input id="username" name="username" required autocomplete="off" spellcheck="false" placeholder="octocat">
     <button type="submit">Get my verdict</button>
   </form>
   {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
-  {% if busy %}<p class="form-busy" role="status">Too many scans are waiting right now. Try again in a minute.</p>{% endif %}
-  <p class="promise">Santa never sees your secrets. Keys are redacted before anything reaches the model;
-    the page only ever shows counts and types.</p>
-  <p class="scene-nav"><a href="/leaderboard">View the leaderboard</a></p>
+  {% if busy %}<p class="form-busy" role="status">Too busy. Try again in a minute.</p>{% endif %}
+  <p class="scene-nav"><a href="/leaderboard">Leaderboard</a></p>
+  {% include "_counter.html" %}
 </section>
 {% include "_board.html" %}
 {% endblock %}

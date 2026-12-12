@@ -24,7 +24,7 @@ def test_card_png_and_meta_tags(tmp_path, monkeypatch):
     for tag in ('property="og:image" content="https://verycoolproject.com/u/victim/card.png?v=',
                 'name="twitter:card" content="summary_large_image"',
                 'property="og:url" content="https://verycoolproject.com/u/victim"',
-                "https://x.com/intent/post?", "Download image", "Copy link"):
+                "https://x.com/intent/post?", "Download image"):
         assert tag in html, tag
     assert "src/bot.py" not in html  # locations stay owner-only
 

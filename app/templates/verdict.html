@@ -24,64 +24,39 @@
     <div>
       <p class="verdict-name">{{ scan.display_name }} <span class="handle">@{{ scan.username }}</span></p>
       <h1 class="verdict-word">{{ "NAUGHTY" if scan.verdict == "naughty" else "NICE" }}</h1>
+      <p class="score">Naughtiness {{ scan.score }}/100{% if r.secrets.total %} · <span class="secrets-exposed">{{ r.secrets.total }} exposed secret{{ "s" if r.secrets.total != 1 }}</span>{% endif %}</p>
       <p class="headline">{{ r.headline }}</p>
       {% if r.demo %}<p class="demo-tag">Live demo: a real run on a repo we planted with fake keys.</p>{% endif %}
-      <nav class="verdict-quick"><a class="quick-share" href="#card" data-go="card">Share your verdict</a>{% if owner_enabled %}<a class="quick-owner" href="/u/{{ scan.username }}/owner">This is me, show me the details</a>{% endif %}</nav>
     </div>
   </header>
 
   <section class="letter">
-    <h2>A letter from Santa Claude</h2>
     {% for para in r.letter.split("\n") if para.strip() %}<p>{{ para }}</p>{% endfor %}
   </section>
 
-  {% if r.evidence %}
-  <section class="evidence">
-    <h2>Evidence</h2>
-    <ul>
-      {% for e in r.evidence %}
-      <li class="evidence-item charge-{{ e.charge }}">
-        <blockquote><code>{{ e.quote }}</code></blockquote>
-        <p class="evidence-meta"><span class="charge">{{ e.charge }}</span> · {{ e.repo }}</p>
-        <p class="remark">{{ e.remark }}</p>
-      </li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endif %}
-  <nav class="actions"><a href="#card" data-go="card">Share your verdict</a><a href="/leaderboard">View the leaderboard</a><a href="/">Check someone else</a></nav>
-</article>
-
-<aside id="card" class="card" data-anchor="card" data-verdict="{{ scan.verdict }}">
-  <p class="card-gift">{{ "Coal" if scan.verdict == "naughty" else "A gift" }}</p>
-  <dl class="card-stats">
-    <dt>Naughtiness score</dt><dd class="score">{{ scan.score }}/100</dd>
-    <dt>Secrets exposed</dt><dd>{{ r.secrets.total }}</dd>
-    {% for rule, n in r.secrets.by_type.items() %}<dt class="secret-type">{{ rule }}</dt><dd>{{ n }}</dd>{% endfor %}
-    {% if r.secrets.suspicious %}<dt class="secrets-suspicious">Suspicious, maybe harmless</dt><dd>{{ r.secrets.suspicious }}</dd>{% endif %}
-    <dt>Repos checked</dt><dd>{% if r.repos_total and r.repos_total > r.repo_names|length %}<span class="repos-partial">{{ r.repo_names|length }} of {{ r.repos_total }}:</span> {% endif %}{{ r.repo_names | join(", ") }}</dd>
-  </dl>
-  {% if r.secrets.total %}<p class="rotate">Leaked a key? Rotate it now. Deleting it doesn't un-leak it.</p>{% endif %}
-  <p class="card-url">verycoolproject.com/u/{{ scan.username }}</p>
-  <div class="share" data-share-url="{{ share.url }}" data-share-image="{{ share.image_path }}" data-share-filename="{{ share.filename }}">
-    <img class="share-image" src="{{ share.image_path }}" alt="Share card: {{ share.title }}" width="1200" height="630" loading="lazy">
-    <label class="share-text-label" for="share-text">Example post</label>
-    <textarea id="share-text" class="share-text" readonly rows="4">{{ share.text }}</textarea>
+  <div id="card" class="share" data-share-url="{{ share.url }}" data-share-image="{{ share.image_path }}" data-share-filename="{{ share.filename }}">
+    <textarea id="share-text" class="share-text" readonly rows="3" aria-label="Post text">{{ share.text }}</textarea>
     <div class="share-buttons">
       <button type="button" class="share-native" data-share-action="native" hidden>Share</button>
       <a class="share-x" href="{{ share.x_url }}" target="_blank" rel="noopener">Post on X</a>
       <button type="button" class="share-copy-text" data-share-action="copy-text">Copy text</button>
       <a class="share-download" href="{{ share.image_path }}" download="{{ share.filename }}">Download image</a>
-      <button type="button" class="share-copy-link" data-share-action="copy-link">Copy link</button>
     </div>
     <p class="share-status" role="status" aria-live="polite"></p>
   </div>
-  <nav class="actions"><a href="#verdict" data-go="verdict">Back to Santa's letter</a><a href="/">Check someone else</a></nav>
-</aside>
 
-{% if owner_enabled %}
-<p class="owner-cta" data-anchor="owner-cta"><a class="owner-signin" href="/u/{{ scan.username }}/owner">This is me, show me the details</a>
-  <span class="owner-cta-note">Sign in with GitHub to see exact locations and a fix prompt. Only @{{ scan.username }} can open it.</span></p>
-{% endif %}
-<p class="next"><a href="/">Check someone else</a> · <a href="/leaderboard">View the leaderboard</a></p>
+  <nav class="actions">{% if owner_enabled %}<a class="owner-signin" href="/u/{{ scan.username }}/owner">This is me: details</a>{% endif %}<a href="/">Check someone</a></nav>
+  {% include "_counter.html" %}
+</article>
+
+<aside class="roomboard" data-anchor="roomboard" data-user="{{ scan.username }}">
+  <h2>Leaderboard</h2>
+  <p class="rb-sub">{% if ranked.me %}You are #{{ ranked.me.rank }} of {{ ranked.totals.judged }}{% else %}Naughtiest first{% endif %}</p>
+  <ol>
+    {% for e in ranked.entries %}<li class="rb-row{% if e.username == scan.username %} is-me{% endif %}"><span class="rb-rank">{{ e.rank }}</span><a class="rb-name" href="/u/{{ e.username }}">@{{ e.username }}</a><span class="rb-verdict rb-{{ e.verdict }}">{{ "Naughty" if e.verdict == "naughty" else "Nice" }}</span><span class="rb-score">{{ e.score }}</span>{% if e.demo %}<span class="demo-tag">Live demo: planted repo</span>{% endif %}</li>
+    {% endfor %}
+    {% if ranked.me and not (ranked.entries|selectattr("username", "eq", scan.username)|list) %}<li class="rb-gap">…</li><li class="rb-row is-me"><span class="rb-rank">{{ ranked.me.rank }}</span><a class="rb-name" href="/u/{{ ranked.me.username }}">@{{ ranked.me.username }}</a><span class="rb-verdict rb-{{ ranked.me.verdict }}">{{ "Naughty" if ranked.me.verdict == "naughty" else "Nice" }}</span><span class="rb-score">{{ ranked.me.score }}</span></li>{% endif %}
+  </ol>
+  <a class="rb-all" href="/leaderboard">Full leaderboard</a>
+</aside>
 {% endblock %}

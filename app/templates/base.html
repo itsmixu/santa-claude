@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% block head %}{% endblock %}
   <title>{% block title %}Santa Claude's Naughty List{% endblock %}</title>
-  <link rel="stylesheet" href="/static/style.css?v=14">
+  <link rel="stylesheet" href="/static/style.css?v=15">
   <script>/* loading cover: hides the flat page until the 3D scene has rendered, or gives up after 15 s of visible time */
 (function(){var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||/[?&]flat/.test(location.search))return;
 try{var c=document.createElement("canvas"),g=c.getContext("webgl2")||c.getContext("webgl");if(!g)return;var x=g.getExtension("WEBGL_lose_context");x&&x.loseContext();}catch(e){return;}
@@ -16,19 +16,19 @@ var first=!sessionStorage.getItem("introSeen");try{sessionStorage.setItem("intro
 var full=first&&location.pathname==="/";if(!full)d.classList.add("intro-short");
 var L=window.worldLoader={stage:set,gaveUp:false,intro:full,done:function(){set(1);d.classList.add("world-revealing");setTimeout(function(){d.classList.remove("world-loading");setTimeout(function(){d.classList.remove("world-revealing");},1200);},full?650:150);},fail:function(){d.classList.remove("world-loading","world-revealing");}};
 var t=setInterval(function(){var now=Date.now();if(!document.hidden)vis+=now-last;last=now;if(!d.classList.contains("world-loading"))return clearInterval(t);if(vis>15000){clearInterval(t);L.gaveUp=true;L.fail();}},250);})();</script>
-  <script defer src="/static/poll.js?v=14"></script>
-  <script defer src="/static/share.js?v=14"></script>
-  <script type="importmap">{"imports": {"three": "/static/world/vendor/three.module.min.js?v=14", "/static/world/vendor/CSS3DRenderer.js": "/static/world/vendor/CSS3DRenderer.js?v=14", "/static/world/vendor/BufferGeometryUtils.js": "/static/world/vendor/BufferGeometryUtils.js?v=14", "/static/world/world.js": "/static/world/world.js?v=14", "/static/world/terrain.js": "/static/world/terrain.js?v=14", "/static/world/exterior.js": "/static/world/exterior.js?v=14", "/static/world/kit3d.js": "/static/world/kit3d.js?v=14", "/static/world/ledger.js": "/static/world/ledger.js?v=14", "/static/world/sfx.js": "/static/world/sfx.js?v=14", "/static/world/vendor/three.module.min.js": "/static/world/vendor/three.module.min.js?v=14"}}</script>
-  <link rel="modulepreload" href="/static/world/vendor/three.module.min.js?v=14">
-  <link rel="modulepreload" href="/static/world/vendor/CSS3DRenderer.js?v=14">
-  <link rel="modulepreload" href="/static/world/vendor/BufferGeometryUtils.js?v=14">
-  <link rel="modulepreload" href="/static/world/world.js?v=14">
-  <link rel="modulepreload" href="/static/world/terrain.js?v=14">
-  <link rel="modulepreload" href="/static/world/exterior.js?v=14">
-  <link rel="modulepreload" href="/static/world/kit3d.js?v=14">
-  <link rel="modulepreload" href="/static/world/ledger.js?v=14">
-  <link rel="modulepreload" href="/static/world/sfx.js?v=14">
-  <script type="module" src="/static/world/app.js?v=14"></script>
+  <script defer src="/static/poll.js?v=15"></script>
+  <script defer src="/static/share.js?v=15"></script>
+  <script type="importmap">{"imports": {"three": "/static/world/vendor/three.module.min.js?v=15", "/static/world/vendor/CSS3DRenderer.js": "/static/world/vendor/CSS3DRenderer.js?v=15", "/static/world/vendor/BufferGeometryUtils.js": "/static/world/vendor/BufferGeometryUtils.js?v=15", "/static/world/world.js": "/static/world/world.js?v=15", "/static/world/terrain.js": "/static/world/terrain.js?v=15", "/static/world/exterior.js": "/static/world/exterior.js?v=15", "/static/world/kit3d.js": "/static/world/kit3d.js?v=15", "/static/world/ledger.js": "/static/world/ledger.js?v=15", "/static/world/sfx.js": "/static/world/sfx.js?v=15", "/static/world/vendor/three.module.min.js": "/static/world/vendor/three.module.min.js?v=15"}}</script>
+  <link rel="modulepreload" href="/static/world/vendor/three.module.min.js?v=15">
+  <link rel="modulepreload" href="/static/world/vendor/CSS3DRenderer.js?v=15">
+  <link rel="modulepreload" href="/static/world/vendor/BufferGeometryUtils.js?v=15">
+  <link rel="modulepreload" href="/static/world/world.js?v=15">
+  <link rel="modulepreload" href="/static/world/terrain.js?v=15">
+  <link rel="modulepreload" href="/static/world/exterior.js?v=15">
+  <link rel="modulepreload" href="/static/world/kit3d.js?v=15">
+  <link rel="modulepreload" href="/static/world/ledger.js?v=15">
+  <link rel="modulepreload" href="/static/world/sfx.js?v=15">
+  <script type="module" src="/static/world/app.js?v=15"></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <div id="world" aria-hidden="true"></div>
@@ -36,12 +36,5 @@ var t=setInterval(function(){var now=Date.now();if(!document.hidden)vis+=now-las
   <main>
     {% block content %}{% endblock %}
   </main>
-  <footer class="site-footer" data-anchor="counter">
-    <p class="secrets-counter">
-      Secrets Santa saw: <strong class="secrets-seen">{{ counters.secrets_seen }}</strong>
-      · Secrets found and kept from Santa: <strong class="secrets-kept">{{ counters.secrets_kept }}</strong>
-      · Developers judged: <strong class="scans">{{ counters.scans }}</strong>
-    </p>
-  </footer>
 </body>
 </html>

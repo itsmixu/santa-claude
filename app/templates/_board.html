@@ -1,13 +1,12 @@
 <section class="leaderboard" data-anchor="leaderboard">
   <h2>Leaderboard</h2>
-  <p class="scene-nav board-nav"><a href="/">Check someone else</a></p>
+  <p class="scene-nav board-nav"><a href="/">Check someone</a></p>
   <div class="board-columns">
     <div class="board board-naughty">
       <h3>Naughtiest</h3>
       <ol>
         {% for row in board.naughty if row.verdict == "naughty" %}
-        <li><a href="/u/{{ row.username }}">@{{ row.username }}</a> <span class="score">{{ row.score }}</span>{% if row.demo %} <span class="demo-tag">Live demo: a real run on a repo we planted with fake keys.</span>{% endif %}
-          {% if row.secrets_found %}<span class="secrets">{{ row.secrets_found }} secret{{ "s" if row.secrets_found != 1 }}</span>{% endif %}</li>
+        <li><a href="/u/{{ row.username }}">@{{ row.username }}</a> <span class="score">{{ row.score }}</span>{% if row.demo %} <span class="demo-tag">Live demo: planted repo</span>{% endif %}</li>
         {% else %}<li class="empty">Nobody yet.</li>{% endfor %}
       </ol>
     </div>
@@ -15,7 +14,7 @@
       <h3>Nicest</h3>
       <ol>
         {% for row in board.nice if row.verdict == "nice" %}
-        <li><a href="/u/{{ row.username }}">@{{ row.username }}</a> <span class="score">{{ row.score }}</span>{% if row.demo %} <span class="demo-tag">Live demo: a real run on a repo we planted with fake keys.</span>{% endif %}</li>
+        <li><a href="/u/{{ row.username }}">@{{ row.username }}</a> <span class="score">{{ row.score }}</span>{% if row.demo %} <span class="demo-tag">Live demo: planted repo</span>{% endif %}</li>
         {% else %}<li class="empty">Nobody yet.</li>{% endfor %}
       </ol>
     </div>

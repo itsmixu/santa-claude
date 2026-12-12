@@ -15,7 +15,7 @@ Santa Claude"""
 def test_letter_capped_at_sentence_with_signoff():
     out = cap_letter(LONG)
     body = out.rsplit("\n\n", 1)[0]
-    assert len(body.split()) <= 104  # greeting + 100
+    assert len(body.split()) <= 64  # greeting + 60
     assert body.count("\n\n") <= 2  # greeting + two paragraphs
     assert body.rstrip().endswith((".", "!", "?", "…", '"'))
     assert out.endswith("Santa Claude") and out.startswith("Dear Linus,")

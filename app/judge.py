@@ -25,7 +25,7 @@ class Verdict(BaseModel):
     verdict: Literal["naughty", "nice"]
     score: int = Field(description="0 = angelic, 100 = a whole coal mine.")
     headline: str = Field(description="One punchy line, max 10 words.")
-    letter: str = Field(description="The letter from Santa Claude: 60-90 words, at most two short paragraphs, "
+    letter: str = Field(description="The letter from Santa Claude: at most 60 words, at most two short paragraphs, "
                                     "then the sign-off line.")
     evidence: list[Evidence] = Field(description="2 to 5 items.")
 
@@ -47,7 +47,7 @@ of planning docs (PLAN.md, IMPLEMENTATION_SUMMARY.md), dead files (main_old.py),
 Scoring: start from 40. Each exposed secret pushes hard toward naughty; suspicious ones only a little. Clean history, meaningful \
 commit messages and quiet code pull toward nice. Few signals means mostly nice. score >= 50 is naughty.
 
-Length: the letter is 60-90 words in at most two short paragraphs, then the sign-off. Longer letters \
+Length: the letter is at most 60 words in at most two short paragraphs, then the sign-off. Longer letters \
 get cut off mid-thought, so be brief and quote one or two specific things.
 
 If the elf file has a `demo_note`, follow it: the repo is a planted demo with fake keys.
@@ -120,7 +120,7 @@ def _judge_stub(payload: dict) -> dict:
                        "evidence": evidence})
 
 
-LETTER_MAX_WORDS = 100
+LETTER_MAX_WORDS = 60
 HEADLINE_MAX_WORDS = 10
 SIGNOFF = re.compile(r"(?im)^\s*(?:warmly|love|yours|cheers|ho ho ho|merry|with|kind regards|best|—|-)[^\n]*\n?(?:[^\n]*santa claude[^\n]*)?\s*$|^\s*[-—]?\s*santa claude\s*$")
 
@@ -139,7 +139,7 @@ def cap_words(text: str, limit: int) -> str:
 
 
 def cap_letter(letter: str) -> str:
-    """Two paragraphs max, ~100 words, keep Santa's sign-off."""
+    """Two paragraphs max, LETTER_MAX_WORDS words, keep Santa's sign-off."""
     m = SIGNOFF.search(letter)
     body, sign = (letter[: m.start()], letter[m.start():].strip()) if m else (letter, "")
     paras = [p.strip() for p in re.split(r"\n\s*\n", body.strip()) if p.strip()]

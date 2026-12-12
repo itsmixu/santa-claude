@@ -3,12 +3,11 @@
 {% block body_class %}page-owner{% endblock %}
 {% block content %}
 <section id="owner-report" class="owner-report" data-anchor="owner-report">
-  <h1>Your full report, @{{ scan.username }}</h1>
+  <h1>Your report, @{{ scan.username }}</h1>
   {% if demo_report %}<p class="demo-banner" role="note">Demo report. For real accounts only the owner can open this.</p>{% endif %}
-  <p class="owner-note">Only you can see this page. It shows where secrets were found, never their values.</p>
+  <p class="owner-note">Only you can see this. Locations only, never values.</p>
   {% if findings|selectattr("kind", "ne", "ignored")|list %}
-  <p class="rotate-first" role="note"><strong>Rotate first.</strong> A key that was in a public repo is burned, even after you delete it.
-    Revoke it at the provider and issue a new one, then store the new one in 1Password.</p>
+  <p class="rotate-first" role="note"><strong>Rotate first.</strong> A pushed key is burned, even after you delete it.</p>
   {% endif %}
   <ul class="owner-findings">
     {% for f in findings %}
@@ -22,19 +21,18 @@
       {% if f.rotate and f.kind != "ignored" %}<p class="finding-rotate"><a href="{{ f.rotate }}" rel="noopener">Rotate this key</a></p>{% endif %}
     </li>
     {% else %}
-    <li class="owner-finding none">No secrets found. The prompt below only covers code cleanup.</li>
+    <li class="owner-finding none">No secrets found.</li>
     {% endfor %}
   </ul>
 </section>
 
 <section id="fix-prompt" class="fix-prompt" data-anchor="fix-prompt">
-  <h2>Hand this to your coding agent</h2>
-  <p>It lists locations and types only. Your agent will move each key into a 1Password Environment and run your app with <code>op run</code>.</p>
+  <h2>Fix prompt for your coding agent</h2>
   <textarea class="fix-prompt-text" readonly rows="18" spellcheck="false">{{ prompt }}</textarea>
   <button type="button" class="copy-prompt" data-copy=".fix-prompt-text"
     onclick="navigator.clipboard.writeText(document.querySelector('.fix-prompt-text').value).then(()=>{this.textContent='Copied'})">Copy prompt</button>
 </section>
 
 <form class="sign-out" method="post" action="/auth/logout"><button type="submit">Sign out</button></form>
-<p class="next"><a href="/u/{{ scan.username }}">Back to the verdict</a></p>
+<p class="next"><a href="/u/{{ scan.username }}">Back</a></p>
 {% endblock %}

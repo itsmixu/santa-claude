@@ -129,7 +129,7 @@ def verdict_page(request: Request, username: str):
         return render(request, "pending.html", scan=s)
     if s["status"] == "error":
         return render(request, "error.html", scan=s)
-    return render(request, "verdict.html", scan=s, r=s["result"],
+    return render(request, "verdict.html", scan=s, r=s["result"], ranked=db.ranked(8, s["username"]),
                   share=share.share_info(s, request.session.get("login")))
 
 
