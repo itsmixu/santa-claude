@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block head %}{% endblock %}
+  <title>{% block title %}Santa Claude's Naughty List{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="site-header">
+    <a class="site-title" href="/">Santa Claude's Naughty List</a>
+    <nav><a href="/leaderboard">Leaderboard</a></nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer" data-anchor="counter">
+    <p class="secrets-counter">
+      Secrets Santa saw: <strong class="secrets-seen">{{ counters.secrets_seen }}</strong>
+      · Secrets found and kept from Santa: <strong class="secrets-kept">{{ counters.secrets_kept }}</strong>
+      · Developers judged: <strong class="scans">{{ counters.scans }}</strong>
+    </p>
+  </footer>
+</body>
+</html>

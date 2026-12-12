@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body_class %}page-error{% endblock %}
+{% block content %}
+<section class="scan-error" data-anchor="verdict">
+  <h1>@{{ scan.username }}</h1>
+  <p role="alert">{{ scan.error }}</p>
+  <form method="post" action="/scan">
+    <input type="hidden" name="username" value="{{ scan.username }}">
+    <button type="submit">Try again</button>
+  </form>
+  <p><a href="/">Check someone else</a></p>
+</section>
+{% endblock %}

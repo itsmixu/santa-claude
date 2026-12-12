@@ -1,0 +1,29 @@
+/* Placeholder styles. Jeff owns the look; class names and data-anchor blocks are the contract. */
+:root { --bg: #0f1a14; --fg: #f4efe6; --accent: #c8102e; --nice: #2e8b57; --muted: #a9b3ad; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.55 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+a { color: inherit; }
+.site-header, .site-footer { display: flex; justify-content: space-between; padding: 1rem 1.5rem; color: var(--muted); }
+.site-title { font-weight: 700; text-decoration: none; color: var(--fg); }
+main { max-width: 760px; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
+.scan-form { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.scan-form label { width: 100%; color: var(--muted); }
+.scan-form input { flex: 1; padding: .7rem; font-size: 1.1rem; border-radius: 6px; border: 1px solid #456; }
+button { padding: .7rem 1.2rem; font-size: 1rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+.form-error { color: #ff8a8a; }
+.verdict-header { display: flex; gap: 1.2rem; align-items: center; }
+.avatar { border-radius: 50%; }
+.verdict-word { margin: 0; font-size: 3rem; letter-spacing: .08em; }
+.verdict-naughty .verdict-word { color: var(--accent); }
+.verdict-nice .verdict-word { color: var(--nice); }
+.handle, .evidence-meta, .hint { color: var(--muted); }
+.evidence ul { list-style: none; padding: 0; }
+.evidence-item { border-left: 3px solid var(--muted); padding-left: 1rem; margin-bottom: 1rem; }
+.evidence blockquote { margin: 0; white-space: pre-wrap; }
+.card { border: 1px solid #345; border-radius: 10px; padding: 1rem 1.2rem; margin: 2rem 0; }
+.card-stats { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; }
+.card-stats dd { margin: 0; }
+.board-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.board .score { color: var(--muted); }
+.secrets { color: var(--accent); font-size: .9em; }
+.secrets-seen { color: var(--nice); }

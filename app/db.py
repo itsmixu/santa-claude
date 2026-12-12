@@ -1,0 +1,126 @@
+import json
+import os
+import sqlite3
+import threading
+import time
+from pathlib import Path
+
+DB_PATH = Path(os.environ.get("SANTA_DB", Path(__file__).resolve().parent.parent / "data" / "santa.db"))
+CACHE_SECONDS = 3600
+
+_lock = threading.Lock()
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS scans (
+  username TEXT PRIMARY KEY,
+  display_name TEXT,
+  avatar_url TEXT,
+  status TEXT NOT NULL,            -- queued | running | done | error
+  stage TEXT,
+  error TEXT,
+  verdict TEXT,                    -- naughty | nice
+  score INTEGER,                   -- 0 = angel, 100 = coal
+  result_json TEXT,                -- public result: letter, evidence, counts (never secret values)
+  secrets_found INTEGER DEFAULT 0,
+  repos_scanned INTEGER DEFAULT 0,
+  requested_at REAL,
+  finished_at REAL
+);
+-- Exact locations, for the signed-in owner only (post-MVP "get off the list"). Never rendered publicly.
+CREATE TABLE IF NOT EXISTS findings_private (
+  username TEXT, repo TEXT, rule TEXT, file TEXT, line INTEGER, commit_sha TEXT
+);
+CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
+INSERT OR IGNORE INTO counters VALUES ('secrets_seen', 0), ('secrets_kept', 0), ('scans', 0);
+"""
+
+
+def connect() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH, timeout=10, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init() -> None:
+    with _lock, connect() as c:
+        c.executescript(SCHEMA)
+
+
+def get_scan(username: str) -> dict | None:
+    with connect() as c:
+        row = c.execute("SELECT * FROM scans WHERE username = ?", (username.lower(),)).fetchone()
+    if not row:
+        return None
+    d = dict(row)
+    d["result"] = json.loads(d["result_json"]) if d["result_json"] else None
+    return d
+
+
+def is_fresh(scan: dict | None) -> bool:
+    if not scan:
+        return False
+    if scan["status"] in ("queued", "running"):
+        return True
+    return scan["status"] == "done" and time.time() - (scan["finished_at"] or 0) < CACHE_SECONDS
+
+
+def queue_scan(username: str) -> None:
+    with _lock, connect() as c:
+        c.execute(
+            """INSERT INTO scans (username, status, stage, requested_at) VALUES (?, 'queued', 'In the queue', ?)
+               ON CONFLICT(username) DO UPDATE SET status='queued', stage='In the queue', error=NULL,
+               requested_at=excluded.requested_at""",
+            (username.lower(), time.time()),
+        )
+
+
+def set_stage(username: str, stage: str, status: str = "running") -> None:
+    with _lock, connect() as c:
+        c.execute("UPDATE scans SET status=?, stage=? WHERE username=?", (status, stage, username.lower()))
+
+
+def set_error(username: str, message: str) -> None:
+    with _lock, connect() as c:
+        c.execute(
+            "UPDATE scans SET status='error', error=?, finished_at=? WHERE username=?",
+            (message, time.time(), username.lower()),
+        )
+
+
+def save_result(username: str, *, display_name: str, avatar_url: str, verdict: str, score: int,
+                result: dict, secrets_found: int, repos_scanned: int, private_findings: list[dict]) -> None:
+    with _lock, connect() as c:
+        c.execute(
+            """UPDATE scans SET status='done', stage='Done', display_name=?, avatar_url=?, verdict=?, score=?,
+               result_json=?, secrets_found=?, repos_scanned=?, finished_at=? WHERE username=?""",
+            (display_name, avatar_url, verdict, score, json.dumps(result), secrets_found, repos_scanned,
+             time.time(), username.lower()),
+        )
+        c.execute("DELETE FROM findings_private WHERE username=?", (username.lower(),))
+        c.executemany(
+            "INSERT INTO findings_private VALUES (?, ?, ?, ?, ?, ?)",
+            [(username.lower(), f["repo"], f["rule"], f["file"], f["line"], f["commit"]) for f in private_findings],
+        )
+        c.execute("UPDATE counters SET value = value + 1 WHERE name='scans'")
+        c.execute("UPDATE counters SET value = value + ? WHERE name='secrets_kept'", (secrets_found,))
+
+
+def bump(name: str, by: int = 1) -> None:
+    with _lock, connect() as c:
+        c.execute("UPDATE counters SET value = value + ? WHERE name=?", (by, name))
+
+
+def counters() -> dict:
+    with connect() as c:
+        return {r["name"]: r["value"] for r in c.execute("SELECT * FROM counters")}
+
+
+def leaderboard(limit: int = 15) -> dict:
+    with connect() as c:
+        rows = [dict(r) for r in c.execute(
+            "SELECT username, display_name, avatar_url, verdict, score, secrets_found FROM scans WHERE status='done'"
+        )]
+    naughty = sorted(rows, key=lambda r: -r["score"])[:limit]
+    nice = sorted(rows, key=lambda r: r["score"])[:limit]
+    return {"naughty": naughty, "nice": nice, "total": len(rows)}

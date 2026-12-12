@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}@{{ scan.username }} is {{ scan.verdict }} · Santa Claude{% endblock %}
+{% block body_class %}page-verdict verdict-{{ scan.verdict }}{% endblock %}
+{% block content %}
+<article class="verdict" data-anchor="verdict" data-verdict="{{ scan.verdict }}" data-score="{{ scan.score }}">
+  <header class="verdict-header">
+    {% if scan.avatar_url %}<img class="avatar" src="{{ scan.avatar_url }}" alt="" width="96" height="96">{% endif %}
+    <div>
+      <p class="verdict-name">{{ scan.display_name }} <span class="handle">@{{ scan.username }}</span></p>
+      <h1 class="verdict-word">{{ "NAUGHTY" if scan.verdict == "naughty" else "NICE" }}</h1>
+      <p class="headline">{{ r.headline }}</p>
+    </div>
+  </header>
+
+  <section class="letter">
+    <h2>A letter from Santa Claude</h2>
+    {% for para in r.letter.split("\n") if para.strip() %}<p>{{ para }}</p>{% endfor %}
+  </section>
+
+  {% if r.evidence %}
+  <section class="evidence">
+    <h2>Evidence</h2>
+    <ul>
+      {% for e in r.evidence %}
+      <li class="evidence-item charge-{{ e.charge }}">
+        <blockquote><code>{{ e.quote }}</code></blockquote>
+        <p class="evidence-meta"><span class="charge">{{ e.charge }}</span> · {{ e.repo }}</p>
+        <p class="remark">{{ e.remark }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</article>
+
+<aside class="card" data-anchor="card" data-verdict="{{ scan.verdict }}">
+  <p class="card-gift">{{ "🪨 Coal" if scan.verdict == "naughty" else "🎁 A gift" }}</p>
+  <dl class="card-stats">
+    <dt>Naughtiness</dt><dd class="score">{{ scan.score }}/100</dd>
+    <dt>Secrets exposed</dt><dd>{{ r.secrets.total }}</dd>
+    {% for rule, n in r.secrets.by_type.items() %}<dt class="secret-type">{{ rule }}</dt><dd>{{ n }}</dd>{% endfor %}
+    <dt>Repos read</dt><dd>{{ r.repo_names | join(", ") }}</dd>
+  </dl>
+  {% if r.secrets.total %}<p class="rotate">Leaked a key? Rotate it now. Deleting it doesn't un-leak it.</p>{% endif %}
+</aside>
+
+<p class="next"><a href="/">Check someone else</a> · <a href="/leaderboard">See the leaderboard</a></p>
+{% endblock %}
