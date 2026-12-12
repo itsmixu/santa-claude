@@ -321,3 +321,15 @@ body.page-index .board-nav { display: none; }
 .world-panel .verdict .share-text { display: none; }
 .world-panel .landing .scene-nav { font-size: 22px; }
 .world-panel .landing .secrets-counter { font-size: 18px; }
+
+/* verdict header: name, word and score beside the avatar; headline full width below */
+.verdict-header { row-gap: 2px; align-items: start; }
+.verdict-header > div:not(.stamp-decal) { display: contents; }
+.verdict-header .avatar { grid-row: 1 / span 3; align-self: center; }
+.verdict-header .verdict-name, .verdict-header .verdict-word, .verdict-header .score { grid-column: 2; margin: 0; }
+.verdict-header .score { white-space: nowrap; }
+.verdict-header .headline, .verdict-header .demo-tag { grid-column: 1 / -1; margin: 10px 0 0; }
+.verdict-header .demo-tag { justify-self: start; margin-top: 4px; }
+html.has-world body.page-verdict .verdict-header { padding-right: 0; }
+html.has-world body.page-verdict .verdict-header .verdict-name, html.has-world body.page-verdict .verdict-header .verdict-word { padding-right: 190px; }
+@media (max-width: 700px) { html.has-world body.page-verdict .verdict-header .verdict-name, html.has-world body.page-verdict .verdict-header .verdict-word { padding-right: 0; } }
