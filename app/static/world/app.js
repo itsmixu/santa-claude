@@ -113,7 +113,7 @@ function stampDecal() {
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function boardRow(e, me) {
   return `<li class="rb-row${me ? " is-me" : ""}"><span class="rb-rank">${e.rank}</span><a class="rb-name" href="/u/${encodeURIComponent(e.username)}">@${esc(e.username)}</a>`
-    + `<span class="rb-verdict rb-${e.verdict === "naughty" ? "naughty" : "nice"}">${e.verdict === "naughty" ? "Naughty" : "Nice"}</span><span class="rb-score">${e.score}</span></li>`;
+    + `<span class="rb-verdict rb-${e.verdict === "naughty" ? "naughty" : "nice"}">${e.verdict === "naughty" ? "Naughty" : "Nice"}</span><span class="rb-score">${e.score}</span>${e.demo ? '<span class="demo-tag">Live demo: planted repo</span>' : ""}</li>`;
 }
 async function fillBoard() {
   const box = document.querySelector(".roomboard"), user = box?.dataset.user; if (!box) return;
