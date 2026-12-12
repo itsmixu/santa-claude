@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- LAB ROUND 1: three concepts (Ledger / Booking / Board) on one shared 3D world.
+     Miko asked for: 3D lander, workshop on a snowy mountain, camera goes inside, UI on 3D objects.
+     Picked/rejected: (none yet) -->
+<html lang="en" class="theme-ledger">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Lab · Santa Claude's Naughty List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&family=Stardos+Stencil:wght@700&family=Anton&family=Archivo+Narrow:wght@500;700&family=Big+Shoulders+Display:wght@700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="lab.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="world"></div>
+
+<!-- The same semantic markup the Jinja templates will produce. Works flat with no JS. -->
+<main id="ui">
+  <section class="panel landing" data-anchor="landing-form">
+    <p class="kicker" data-copy="kicker"></p>
+    <h1 data-copy="title"></h1>
+    <p class="premise" data-copy="premise"></p>
+    <form class="lookup" action="/scan" method="post">
+      <label for="u" data-copy="label"></label>
+      <div class="field"><span aria-hidden="true">@</span><input id="u" name="username" placeholder="dasher-dev" autocomplete="off" autocapitalize="off" spellcheck="false" required></div>
+      <button type="submit" data-copy="cta"></button>
+    </form>
+    <p class="fine">Public repos only. <span class="saw">Secrets Santa saw: <b>0</b></span></p>
+  </section>
+
+  <section class="panel waiting" data-anchor="waiting">
+    <h2 data-copy="waitTitle"></h2>
+    <p class="who">@dasher-dev</p>
+    <ol class="feed"></ol>
+    <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <p class="saw">Secrets Santa saw: <b>0</b> · Kept from Santa: <b class="kept">0</b></p>
+  </section>
+
+  <section class="panel verdict" data-anchor="verdict">
+    <header>
+      <p class="to">To: @dasher-dev</p><p class="date">12 Dec 2026</p>
+      <h2 data-copy="verdictTitle"></h2>
+    </header>
+    <div class="letter" data-copy-html="letter"></div>
+    <ol class="charges">
+      <li class="charge">
+        <h3><span class="n">Charge 1</span> Exposed secrets</h3>
+        <p class="count">1 AWS access key, in commit history</p>
+        <p class="note">Rotate it today. A key in a public repo is burned. Santa never saw it.</p>
+      </li>
+      <li class="charge">
+        <h3><span class="n">Charge 2</span> Code slop</h3>
+        <blockquote><code># increment i by 1
+i += 1</code><cite>advent-bot/loop.py</cite></blockquote>
+        <blockquote><code>git commit -m "Update"</code><cite>14 commits</cite></blockquote>
+        <p class="count">3 planning docs: PLAN.md, PLAN_v2.md, IMPLEMENTATION_SUMMARY.md</p>
+      </li>
+    </ol>
+    <div class="outcome"><span class="stamp" data-copy="stamp"></span></div>
+    <p class="sig" data-copy="sig"></p>
+    <nav class="actions"><a href="#card" data-go="card" data-copy="toCard"></a><a href="#leaderboard" data-go="leaderboard" data-copy="toBoard"></a></nav>
+  </section>
+
+  <section class="panel card" data-anchor="card">
+    <div class="photo" aria-hidden="true"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="currentColor" opacity=".12"/><circle cx="50" cy="38" r="18" fill="currentColor" opacity=".55"/><path d="M14 100c4-24 18-34 36-34s32 10 36 34" fill="currentColor" opacity=".55"/></svg></div>
+    <p class="handle">@dasher-dev</p>
+    <dl>
+      <div><dt>Secrets</dt><dd>1</dd></div>
+      <div><dt>Slop</dt><dd>87</dd></div>
+      <div><dt>Verdict</dt><dd class="out">Coal</dd></div>
+    </dl>
+    <p class="url">naughtylist.example/u/dasher-dev</p>
+  </section>
+
+  <section class="panel leaderboard" data-anchor="leaderboard">
+    <header>
+      <h2 data-copy="boardTitle"></h2>
+      <p class="counter"><span>Secrets Santa saw</span><b>0</b></p>
+      <p class="counter alt"><span>Kept from Santa</span><b>23</b></p>
+    </header>
+    <table>
+      <thead><tr><th>#</th><th>Developer</th><th>Secrets</th><th>Slop</th><th>Outcome</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

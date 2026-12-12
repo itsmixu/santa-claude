@@ -6,8 +6,12 @@
   {% block head %}{% endblock %}
   <title>{% block title %}Santa Claude's Naughty List{% endblock %}</title>
   <link rel="stylesheet" href="/static/style.css">
+  <script>(function(){var d=document.documentElement;if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&location.search.indexOf("flat")<0){d.classList.add("world-pending");setTimeout(function(){d.classList.remove("world-pending")},6000);}})();</script>
+  <script type="importmap">{ "imports": { "three": "/static/world/vendor/three.module.min.js" } }</script>
+  <script type="module" src="/static/world/app.js"></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
+  <div id="world" aria-hidden="true"></div>
   <header class="site-header">
     <a class="site-title" href="/">Santa Claude's Naughty List</a>
     <nav><a href="/leaderboard">Leaderboard</a></nav>

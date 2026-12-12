@@ -2,7 +2,7 @@
 {% block title %}@{{ scan.username }} is {{ scan.verdict }} · Santa Claude{% endblock %}
 {% block body_class %}page-verdict verdict-{{ scan.verdict }}{% endblock %}
 {% block content %}
-<article class="verdict" data-anchor="verdict" data-verdict="{{ scan.verdict }}" data-score="{{ scan.score }}">
+<article id="verdict" class="verdict" data-anchor="verdict" data-verdict="{{ scan.verdict }}" data-score="{{ scan.score }}">
   <header class="verdict-header">
     {% if scan.avatar_url %}<img class="avatar" src="{{ scan.avatar_url }}" alt="" width="96" height="96">{% endif %}
     <div>
@@ -31,10 +31,11 @@
     </ul>
   </section>
   {% endif %}
+  <nav class="actions"><a href="#card" data-go="card">Take your carbon copy</a><a href="/leaderboard">See the room's ledger</a></nav>
 </article>
 
-<aside class="card" data-anchor="card" data-verdict="{{ scan.verdict }}">
-  <p class="card-gift">{{ "🪨 Coal" if scan.verdict == "naughty" else "🎁 A gift" }}</p>
+<aside id="card" class="card" data-anchor="card" data-verdict="{{ scan.verdict }}">
+  <p class="card-gift">{{ "Coal" if scan.verdict == "naughty" else "A gift" }}</p>
   <dl class="card-stats">
     <dt>Naughtiness</dt><dd class="score">{{ scan.score }}/100</dd>
     <dt>Secrets exposed</dt><dd>{{ r.secrets.total }}</dd>
@@ -43,6 +44,8 @@
     <dt>Repos read</dt><dd>{{ r.repo_names | join(", ") }}</dd>
   </dl>
   {% if r.secrets.total %}<p class="rotate">Leaked a key? Rotate it now. Deleting it doesn't un-leak it.</p>{% endif %}
+  <p class="card-url">verycoolproject.com/u/{{ scan.username }}</p>
+  <nav class="actions"><a href="#verdict" data-go="verdict">Back to the letter</a><a href="/">Check someone else</a></nav>
 </aside>
 
 <p class="next"><a href="/">Check someone else</a> · <a href="/leaderboard">See the leaderboard</a></p>
