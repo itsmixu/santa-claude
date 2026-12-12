@@ -126,6 +126,9 @@ def leaderboard(limit: int = 15) -> dict:
         rows = [dict(r) for r in c.execute(
             "SELECT username, display_name, avatar_url, verdict, score, secrets_found FROM scans WHERE status='done'"
         )]
+    from .demo import is_demo
+    for r in rows:
+        r["demo"] = is_demo(r["username"])
     naughty = sorted(rows, key=lambda r: -r["score"])[:limit]
     nice = sorted(rows, key=lambda r: r["score"])[:limit]
     return {"naughty": naughty, "nice": nice, "total": len(rows)}
@@ -176,6 +179,10 @@ def ranked(limit: int, user: str | None = None) -> dict:
                 me["rank"] = 1 + c.execute(
                     "SELECT COUNT(*) FROM scans WHERE status='done' AND (score > ? OR (score = ? AND finished_at < ?))",
                     (me["score"], me["score"], me.pop("finished_at"))).fetchone()[0]
+    from .demo import is_demo
     for i, r in enumerate(rows, 1):
         r["rank"] = i
+        r["demo"] = is_demo(r["username"])
+    if me:
+        me["demo"] = is_demo(me["username"])
     return {"entries": rows, "totals": totals, "me": me}

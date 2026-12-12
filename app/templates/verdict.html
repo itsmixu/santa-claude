@@ -25,6 +25,7 @@
       <p class="verdict-name">{{ scan.display_name }} <span class="handle">@{{ scan.username }}</span></p>
       <h1 class="verdict-word">{{ "NAUGHTY" if scan.verdict == "naughty" else "NICE" }}</h1>
       <p class="headline">{{ r.headline }}</p>
+      {% if r.demo %}<p class="demo-tag">Live demo: a real run on a repo we planted with fake keys.</p>{% endif %}
       <nav class="verdict-quick"><a class="quick-share" href="#card" data-go="card">Share your verdict</a>{% if owner_enabled %}<a class="quick-owner" href="/u/{{ scan.username }}/owner">This is me, show me the details</a>{% endif %}</nav>
     </div>
   </header>

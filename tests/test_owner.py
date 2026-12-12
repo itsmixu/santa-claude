@@ -72,3 +72,29 @@ def test_api_leaderboard_ranks_and_me(tmp_path, monkeypatch):
     assert d["me"]["username"] == "b" and d["me"]["rank"] == 4
     assert d["totals"] == {"judged": 4, "naughty": 3, "nice": 1}
     assert "src/bot.py" not in str(d)
+
+
+def test_demo_owner_view_open_to_any_signed_in_user_only_for_demo(tmp_path, monkeypatch):
+    c = make_client(tmp_path, monkeypatch, GITHUB_OAUTH_MOCK="1")
+    from app import db
+    db.queue_scan("live-demo")
+    db.save_result("live-demo", display_name="Live Demo", avatar_url="/demo/avatar.png",
+                   verdict="naughty", score=92, result={"demo": True, "headline": "h", "letter": "Dear elf, planted keys. Santa Claude", "evidence": [], "secrets": {"total": 1, "by_type": {}}, 
+                                                        "repo_names": ["plantbuddy"], "repos": []},
+                   secrets_found=1, secrets_kept=1, repos_scanned=1,
+                   private_findings=[{"repo": "plantbuddy", "rule": "flyio-access-token", "file": "src/config.py",
+                                      "line": 7, "commit": "abc", "kind": "exposed"}])
+    c.get("/auth/github/login?user=live-demo&as=stranger")
+    r = c.get("/u/live-demo/owner")
+    assert "Demo report" in r.text and "src/config.py" in r.text and "github.com/live-demo" not in r.text
+    r = c.get("/u/victim/owner")  # the same stranger still can't open a real account
+    assert "only open your own report" in r.text and "src/bot.py" not in r.text
+    assert "Live demo: a real run on a repo we planted with fake keys." in c.get("/u/live-demo").text
+    assert "Live demo: a real run on a repo we planted with fake keys." in c.get("/u/live-demo").text.split("og:description")[1][:200]
+
+
+def test_demo_never_calls_github(monkeypatch):
+    from app import scan
+    monkeypatch.setattr(scan, "github", lambda: (_ for _ in ()).throw(AssertionError("GitHub was called")))
+    profile, repos = scan.fetch_profile_and_repos("Live-Demo")
+    assert profile["name"] == "Live Demo" and repos[0]["name"] == "plantbuddy"

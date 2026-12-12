@@ -29,7 +29,7 @@ BRASS = "#B08D57"
 WOOD = "#2A2018"
 MANILA = "#E8D9B0"
 
-CARD_VERSION = 2  # bump when the layout changes so cached PNGs are redrawn
+CARD_VERSION = 3  # bump when the layout changes so cached PNGs are redrawn
 CACHE_DIR = Path(os.environ.get("SANTA_CARDS", Path(os.environ.get("SANTA_DB", "data/santa.db")).parent / "cards"))
 
 
@@ -74,6 +74,9 @@ def fit(draw, text: str, path: str, max_w: int, size: int, min_size: int, max_li
 
 
 def avatar_image(url: str, name: str, size: int) -> Image.Image:
+    from . import demo
+    if url == demo.AVATAR_PATH:
+        return ImageOps.fit(Image.open(demo.AVATAR).convert("RGB"), (size, size), Image.LANCZOS)
     if url:
         try:
             sep = "&" if "?" in url else "?"
@@ -122,6 +125,7 @@ def public_fields(scan: dict) -> dict:
         "exposed": int((r.get("secrets") or {}).get("total", 0)),
         "repos": len(r.get("repo_names") or []),
         "repos_total": r.get("repos_total") or len(r.get("repo_names") or []),
+        "demo": bool(r.get("demo")),
     }
     # Same outbound guard as everything else that leaves the process.
     return clean_obj(Vault(), fields)
@@ -150,8 +154,8 @@ def render(scan: dict, secrets_seen: int = 0) -> bytes:
     # Title line with the red rule under it.
     d.text((m + 40, m + 22), "Santa Claude's Naughty List", font=font(TYPE, 40), fill=INK)
     kicker = font(BODY_BOLD, 18)
-    kt = "NORTH POLE RECORDS DEPT."
-    d.text((W - m - 40 - text_w(d, kt, kicker), m + 40), kt, font=kicker, fill=CARBON)
+    kt = "LIVE DEMO · PLANTED REPO, FAKE KEYS" if p["demo"] else "NORTH POLE RECORDS DEPT."
+    d.text((W - m - 40 - text_w(d, kt, kicker), m + 40), kt, font=kicker, fill=STAMP if p["demo"] else CARBON)
     d.line([m + 16, m + 78, W - m - 16, m + 78], fill=STAMP, width=3)
 
     # Avatar.

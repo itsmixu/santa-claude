@@ -4,6 +4,7 @@
 {% block content %}
 <section id="owner-report" class="owner-report" data-anchor="owner-report">
   <h1>Your full report, @{{ scan.username }}</h1>
+  {% if demo_report %}<p class="demo-banner" role="note">Demo report. For real accounts only the owner can open this.</p>{% endif %}
   <p class="owner-note">Only you can see this page. It shows where secrets were found, never their values.</p>
   {% if findings|selectattr("kind", "ne", "ignored")|list %}
   <p class="rotate-first" role="note"><strong>Rotate first.</strong> A key that was in a public repo is burned, even after you delete it.
@@ -16,7 +17,7 @@
         → <code class="finding-env">{{ f.env }}</code></p>
       <p class="finding-where"><code>{{ f.repo }}/{{ f.file }}</code></p>
       <ul class="finding-sightings">
-        {% for s in f.sightings[:5] %}<li><a href="{{ s.url }}" rel="noopener">line {{ s.line }}{% if s.commit %} @ {{ s.commit }}{% endif %}</a></li>{% endfor %}
+        {% for s in f.sightings[:5] %}<li>{% if s.url %}<a href="{{ s.url }}" rel="noopener">{% endif %}line {{ s.line }}{% if s.commit %} @ {{ s.commit }}{% endif %}{% if s.url %}</a>{% endif %}</li>{% endfor %}
       </ul>
       {% if f.rotate and f.kind != "ignored" %}<p class="finding-rotate"><a href="{{ f.rotate }}" rel="noopener">Rotate this key</a></p>{% endif %}
     </li>

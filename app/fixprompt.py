@@ -2,6 +2,7 @@
 
 Locations and secret types only. Values are never stored, so they can't appear here.
 """
+from .demo import is_demo
 from .redeem import RULE_NAMES
 
 ROTATE_LINKS = {
@@ -39,7 +40,9 @@ def group(username: str, rows: list[dict]) -> list[dict]:
             continue
         g["sightings"].append({
             "line": r["line"], "commit": sha[:10],
-            "url": f"https://github.com/{username}/{r['repo']}/blob/{sha or 'HEAD'}/{r['file']}#L{r['line']}",
+            # The demo repo exists only as a bundle, so there's nothing on GitHub to link to.
+            "url": None if is_demo(username) else
+            f"https://github.com/{username}/{r['repo']}/blob/{sha or 'HEAD'}/{r['file']}#L{r['line']}",
         })
     order = {"exposed": 0, "suspicious": 1, "ignored": 2}
     return sorted(out.values(), key=lambda g: (order.get(g["kind"], 3), g["repo"], g["file"]))

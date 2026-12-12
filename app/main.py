@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, card, db, fixprompt, share
+from . import auth, card, db, demo, fixprompt, share
 from .redact import SecretLeak
 from .scan import USERNAME_RE, ScanError, scan_user
 
@@ -142,13 +142,15 @@ def owner_view(request: Request, username: str):
     if not login:
         return RedirectResponse(f"/auth/github/login?user={username.lower()}", status_code=303)
     s = db.get_scan(username)
-    if login != username.lower():
+    is_demo = demo.is_demo(username)
+    # The planted demo has no GitHub owner, so any signed-in user may open it. Real accounts stay strict.
+    if login != username.lower() and not is_demo:
         return render(request, "owner_denied.html", username=username.lower(), login=login)
     if not s or s["status"] != "done":
         return RedirectResponse(f"/u/{username.lower()}", status_code=303)
     findings = fixprompt.group(username.lower(), db.private_findings(username))
     prompt = fixprompt.build_prompt(username.lower(), findings, (s["result"] or {}).get("repos"))
-    return render(request, "owner.html", scan=s, findings=findings, prompt=prompt)
+    return render(request, "owner.html", scan=s, findings=findings, prompt=prompt, demo_report=is_demo)
 
 
 @app.get("/auth/github/login")
@@ -191,6 +193,11 @@ def api_leaderboard(limit: int = 10, user: str = ""):
     """entries: rank 1 = naughtiest. me: the given user's row and rank even outside the top `limit`."""
     data = db.ranked(max(1, min(limit, 100)), user if USERNAME_RE.match(user) else None)
     return {**data, "counters": db.counters(), **db.leaderboard()}
+
+
+@app.get("/demo/avatar.png")
+def demo_avatar():
+    return FileResponse(demo.AVATAR, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/healthz")

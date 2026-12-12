@@ -16,7 +16,7 @@ from pathlib import Path
 
 import httpx
 
-from . import judge
+from . import demo, judge
 from .redact import GITLEAKS, SecretLeak, Vault, clean_obj
 
 MAX_REPOS = int(os.environ.get("SANTA_MAX_REPOS", "10"))
@@ -116,6 +116,8 @@ def github() -> httpx.Client:
 
 
 def fetch_profile_and_repos(username: str) -> tuple[dict, list[dict]]:
+    if demo.is_demo(username):  # reserved name: bundled planted repo, never a GitHub lookup
+        return dict(demo.PROFILE), [dict(r) for r in demo.REPOS]
     with github() as gh:
         r = gh.get(f"/users/{username}")
         if r.status_code == 404:
@@ -296,6 +298,8 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
             "excerpts": excerpts,
             "commit_messages": [m for s in repo_stats for m in s["_commit_subjects"][:4]][:30],
         }
+        if demo.is_demo(username):
+            evidence_pool["demo_note"] = demo.JUDGE_NOTE
         on_stage("Removing secret values before the AI sees anything")
         payload = clean_obj(vault, evidence_pool)
 
@@ -314,6 +318,7 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
             "secrets": payload["secrets"],
             "repo_names": [s["repo"] for s in repo_stats],
             "repos_total": len(repos),
+            **({"demo": True} if demo.is_demo(username) else {}),
         })
         return {
             "display_name": profile.get("name") or profile.get("login") or username,
