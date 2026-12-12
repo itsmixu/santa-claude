@@ -11,7 +11,8 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const flat = reduce || !webglOK() || new URLSearchParams(location.search).has("flat");
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const ready = () => root.classList.remove("world-pending");
+const loader = window.worldLoader; // set by base.html's inline script; absent with reduced motion, ?flat or no WebGL
+let everRendered = false; // once 3D has shown, this session never downgrades to flat
 const docked = () => innerWidth < 700;
 const T = new URLSearchParams(location.search).has("shots") ? (window.__t = {}) : {}; // screenshot timing hooks
 let world = null, page = "index", STATE = "landing", BACKDROP = false;
@@ -236,29 +237,35 @@ async function boot() {
   world.goTo("landing", { instant: true });
   if (BACKDROP) world.enterNear(STATE);
   else if (STATE !== "landing") { await sleep(300); world.goTo(STATE); }
-  ready();
 }
 
-// If no frame renders at all while the tab is visible, the 3D panels never show: drop to the flat page.
+// Flat is only for no WebGL, a failed start, reduced motion or ?flat: never after 3D has rendered.
 function goFlat(why) {
+  if (everRendered) return;
   console.warn("3D unavailable, staying flat:", why);
   try { world?.dispose(); } catch {}
   world = null; window.scanNavigate = null;
-  root.classList.add("flat"); root.classList.remove("has-world", "world-backdrop", "world-pending");
-  bindCopy();
+  root.classList.add("flat"); root.classList.remove("has-world", "world-backdrop");
+  bindCopy(); loader?.fail();
 }
-function watchFrames() {
+// Reveal once real frames have rendered. Only visible time counts; the loader's own 15 s budget decides giving up.
+async function revealWhenRendered() {
+  while (world && typeof world.rendered === "number" && world.rendered < 3) {
+    if (loader?.gaveUp) return goFlat("no frames within the loading budget");
+    await sleep(100);
+  }
   if (!world) return;
-  if (document.hidden) { addEventListener("visibilitychange", watchFrames, { once: true }); return; }
-  const n0 = world.rendered;
-  setTimeout(() => { if (world && !document.hidden && world.rendered === n0) goFlat("no frames rendered"); }, 3000);
+  if (typeof world.rendered !== "number") return goFlat("stale world module");
+  everRendered = true;
+  loader?.done();
 }
 
 addEventListener("pointerdown", unlock, { once: true });
 addEventListener("keydown", unlock, { once: true });
 
 readPage();
-if (flat) { root.classList.add("flat"); bindCopy(); ready(); }
+if (flat) { root.classList.add("flat"); bindCopy(); loader?.fail(); }
 else {
-  try { await boot(); watchFrames(); } catch (err) { goFlat(err); }
+  loader?.stage(0.8);
+  try { await boot(); loader?.stage(0.9); await revealWhenRendered(); } catch (err) { goFlat(err); }
 }

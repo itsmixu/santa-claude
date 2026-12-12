@@ -165,7 +165,17 @@ button:active, .actions a:active { translate: 2px 2px; box-shadow: 1px 1px 0 var
 @keyframes spin { to { rotate: 360deg; } }
 
 /* ───────── 3D mode (html.has-world, set by world/app.js) ───────── */
-html.world-pending body:not(.page-index) main { visibility: hidden; }
+/* loading cover (base.html): nothing of the flat page shows until the 3D scene has rendered */
+#loader { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #16243a, var(--night) 70%);
+  opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
+html.world-loading #loader { opacity: 1; visibility: visible; transition: none; }
+html.world-loading .site-header, html.world-loading main, html.world-loading .site-footer { visibility: hidden; }
+.loader-card { width: min(360px, calc(100vw - 48px)); background: var(--paper); color: var(--ink); padding: 22px 26px 26px; rotate: -1.2deg;
+  background-image: repeating-linear-gradient(transparent 0 27px, #7fa3c466 27px 28px); background-position: 0 8px; box-shadow: 0 2px 0 #c9b98e, 0 18px 40px #0008; }
+.loader-kicker { font: 700 12px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--carbon); }
+.loader-title { font: 400 28px/1.2 var(--type); margin: 6px 0 16px; }
+.loader-track { height: 10px; background: #1f1b1618; box-shadow: inset 0 0 0 2px var(--ink); overflow: hidden; }
+#loader-bar { height: 100%; background: var(--ink); transform: scaleX(.04); transform-origin: left; transition: transform .35s ease; }
 html.has-world body { overflow: hidden; background: var(--night); }
 html.has-world main, html.has-world .total, html.has-world .next { display: none; }
 /* owner pages: the office is a backdrop, the file scrolls in front of it */
