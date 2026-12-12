@@ -92,15 +92,33 @@ function startBoardRefresh() {
   }, 10000);
 }
 
+// The mark lands on the avatar (a photo, not text or a link); without one, in the header's reserved corner.
+function stampSpot() {
+  const letter = $(".verdict"), header = letter?.querySelector(".verdict-header"); if (!header) return null;
+  const target = header.querySelector(".avatar");
+  header.classList.toggle("no-avatar", !target);
+  let x = 0, y = 0, n = target || header;
+  for (; n && n !== letter; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+  return target ? { x: x + target.offsetWidth / 2, y: y + target.offsetHeight / 2 - letter.scrollTop }
+                : { x: x + header.offsetWidth - 70, y: y + 40 - letter.scrollTop };
+}
 function stampDecal() {
-  const wrap = world?.wrapOf("verdict"); if (!wrap) return;
-  document.querySelectorAll(".stamp-decal").forEach(d => d.remove());
-  const letter = $(".verdict"); const host = letter?.parentNode?.classList.contains("world-dock") ? letter : wrap; // docked on phones
-  const nice = $("[data-verdict]")?.dataset.verdict === "nice";
   if (page !== "verdict") return;
-  host.append(Object.assign(document.createElement("div"), { className: `stamp-decal${nice ? " nice" : ""}`, textContent: nice ? "GIFT" : "COAL" }));
+  const header = $(".verdict .verdict-header"); if (!header) return;
+  document.querySelectorAll(".stamp-decal").forEach(d => d.remove());
+  const nice = $("[data-verdict]")?.dataset.verdict === "nice";
+  header.append(Object.assign(document.createElement("div"), { className: `stamp-decal${nice ? " nice" : ""}`, textContent: nice ? "GIFT" : "COAL" }));
   sfx.stamp();
-  wrap.classList.remove("shake"); void wrap.offsetWidth; wrap.classList.add("shake");
+  const letter = $(".verdict"); // not the CSS3D wrap: its transform is the 3D placement
+  letter.classList.remove("shake"); void letter.offsetWidth; letter.classList.add("shake");
+}
+
+// Desktop 3D: the evidence goes on the book's left page so the letter and its links fit on the right one.
+function splitEvidence() {
+  const ev = $(".verdict .evidence"); if (!ev || docked()) return;
+  const sheet = Object.assign(document.createElement("section"), { className: "evidence-sheet" });
+  sheet.dataset.anchor = "evidence"; sheet.append(ev);
+  $(".verdict").after(sheet);
 }
 
 async function boot() {
@@ -111,13 +129,16 @@ async function boot() {
   const focused = document.activeElement, sel = focused?.selectionStart;
   const cta = $("[data-anchor=owner-cta]"), letter = $(".verdict");
   if (cta && letter) { delete cta.dataset.anchor; letter.append(cta); }
+  if (page === "verdict") splitEvidence();
   if (!BACKDROP) document.querySelectorAll("[data-anchor]").forEach(el => { if (el.dataset.anchor !== "counter" && !(page === "index" && el.dataset.anchor === "leaderboard")) world.attach(el, el.dataset.anchor); });
   root.classList.add("has-world");
   root.classList.toggle("world-backdrop", BACKDROP);
   if (focused?.matches?.("input")) { focused.focus(); try { focused.setSelectionRange(sel, sel); } catch {} }
 
-  world.onArrive = s => { if (s === "waiting") typer.start(); };
-  world.onEvent = e => { if (e === "stamp") stampDecal(); };
+  const T = new URLSearchParams(location.search).has("shots") ? (window.__t = {}) : {}; // screenshot timing hooks
+  world.onArrive = s => { T.arrive = performance.now(); if (s === "verdict") { const at = stampSpot(); if (at) world.emit("stampAt", at); } onArrive(s); };
+  const onArrive = s => { if (s === "waiting") typer.start(); };
+  world.onEvent = e => { if (e === "stamp") { T.hit = performance.now(); stampDecal(); } };
   addEventListener("resize", () => world.setOptions({ docked: docked() }));
   addEventListener("pagehide", () => world.savePose(POSE));
   document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); world.goTo(a.dataset.go); } });

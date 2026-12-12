@@ -181,8 +181,8 @@ export function createWorld({ host, options = {} }) {
   const v = a => new THREE.Vector3().fromArray(a);
   const DOORWAY = { approach: [0, 3.4, 19], sill: [0, 2.7, 9.6], inside: [0, 3.0, 4.5] };
   function shotOf(s) {
-    const sh = shots[s]; const out = { pos: v(sh.pos), look: v(sh.look) };
-    if (opt.docked && s !== "landing") { const back = out.pos.clone().sub(out.look); out.pos.add(back.multiplyScalar(0.35)); }
+    const sh = opt.docked && shots[s].dock ? shots[s].dock : shots[s]; const out = { pos: v(sh.pos), look: v(sh.look) };
+    if (opt.docked && s !== "landing" && !shots[s].dock) { const back = out.pos.clone().sub(out.look); out.pos.add(back.multiplyScalar(0.35)); }
     return out;
   }
   function buildPath(fromPos, fromLook, to) {
@@ -204,7 +204,7 @@ export function createWorld({ host, options = {} }) {
       camera.userData.ready = true; flight = null; state = next; setActive(next); return;
     }
     const path = buildPath(camera.position, look, next);
-    flight = { path, t0: performance.now(), dur: (duration ?? opt.flyDuration * (path.long ? 1 : 0.55)) * 1000, to: next };
+    flight = { path, t0: performance.now(), dur: (duration ?? opt.flyDuration * (path.long ? 1 : 0.55)) * 1000, to: next, fixP: new THREE.Vector3(), fixL: new THREE.Vector3() };
     setActive(null);
     state = next;
   }
@@ -235,8 +235,12 @@ export function createWorld({ host, options = {} }) {
 
     if (flight) {
       const k = Math.min(1, Math.max(0, (now - flight.t0) / flight.dur)), e = ease(k); // rAF time can precede t0
-      camera.position.copy(flight.path.p.getPoint(e)); look.copy(flight.path.l.getPoint(e));
-      if (k >= 1) { const to = flight.to; flight = null; setActive(to); interior?.on?.("arrive", to, fire); onArrive?.(to); }
+      flight.path.p.getPoint(e, camera.position).addScaledVector(flight.fixP, e); flight.path.l.getPoint(e, look).addScaledVector(flight.fixL, e);
+      if (k >= 1) {
+        const to = flight.to, s = shotOf(to); flight = null;
+        camera.position.copy(s.pos); look.copy(s.look); // always end exactly on the current target pose
+        setActive(to); interior?.on?.("arrive", to, fire); onArrive?.(to);
+      }
     }
     camera.lookAt(look);
 
@@ -279,7 +283,13 @@ export function createWorld({ host, options = {} }) {
     // CSS3D ignores view offsets, which is fine because the active panel lives in the dock then.
     if (opt.docked) camera.setViewOffset(w, h, 0, h * 0.24, w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
-    if (theme) { shots.landing = landingShot(); placeLookout(); if (state === "landing" && !flight && camera.userData.ready) goTo("landing", { instant: true }); }
+    if (theme) {
+      shots.landing = landingShot(); placeLookout();
+      if (flight) { // the window changed mid-flight (tiling WMs do this on open): bend the path's end to the new pose
+        const s = shotOf(flight.to);
+        flight.fixP.copy(s.pos).sub(flight.path.p.getPoint(1)); flight.fixL.copy(s.look).sub(flight.path.l.getPoint(1));
+      } else if (camera.userData.ready) { const s = shotOf(state); camera.position.copy(s.pos); look.copy(s.look); camera.lookAt(look); }
+    }
   }
   const ro = new ResizeObserver(resize); ro.observe(host);
   const onVis = () => { running = !document.hidden && !paused; };

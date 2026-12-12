@@ -407,6 +407,7 @@ export const ledger = {
     const anchors = {
       waiting: { pos: [TW.x, TW.y + 1.8, TW.z - 0.5], rot: [PAPER_TILT, 0, 0], width: PAPER.width, px: PAPER.px, states: ["waiting"], dynamic: true },
       verdict: { pos: [0.55 + 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 640, states: ["verdict"], dynamic: true },
+      evidence: { pos: [0.55 - 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 640, states: ["verdict"], dynamic: true }, // left page
       card: { pos: [3.55, DESK_Y + 1.32, -0.72], rot: [-0.12, -0.22, 0], width: 2.0, px: 520, states: ["card"] },
       leaderboard: { pos: [0, 5.5, -7.22], rot: [0, 0, 0], width: 13, px: 1240, states: ["leaderboard"] },
     };
@@ -415,7 +416,7 @@ export const ledger = {
       group: g, overlay, anchors,
       shots: {
         waiting: { pos: [-4.7, 4.5, 1.9], look: [-5.6, 3.05, -1.3] },
-        verdict: { pos: [1.7, 5.4, 2.4], look: [1.9, 3.55, -2.5] },
+        verdict: { pos: [0.55, 5.75, 3.0], look: [0.55, 3.45, -2.6], dock: { pos: [1.4, 6.3, 0.6], look: [1.1, 4.7, -3.8] } }, // both pages; phones watch the stamp land
         card: { pos: [2.85, 3.25, 1.75], look: [3.55, 2.85, -0.72] },
         leaderboard: { pos: [0, 5.9, 3.4], look: [0, 5.5, -7.4] },
         owner: { pos: [-6.0, 3.0, 3.2], look: [-7.2, 1.9, -3.4] }, // the open drawer: backdrop for the owner's file
@@ -436,6 +437,12 @@ export const ledger = {
           v3.set(0.55 + 1.55, DESK_Y, -2.35).addScaledVector(up, 0.15 + h / 2).add(new THREE.Vector3(0, 0, 0.12).applyEuler(e3.set(-0.42, 0, 0)));
           obj.position.copy(v3); obj.quaternion.setFromEuler(e3.set(-0.42, 0, 0));
           tws.verdictH = h;
+        } else if (name === "evidence") {
+          // top-aligned with the letter on the left-hand page
+          const h = Math.min(hWorld, 4.1), top = 0.15 + Math.max(h, tws.verdictH ?? h);
+          up.set(0, Math.cos(-0.42), Math.sin(-0.42));
+          v3.set(0.55 - 1.55, DESK_Y, -2.35).addScaledVector(up, top - h / 2).add(new THREE.Vector3(0, 0, 0.12).applyEuler(e3.set(-0.42, 0, 0)));
+          obj.position.copy(v3); obj.quaternion.setFromEuler(e3.set(-0.42, 0, 0));
         }
       },
       on(evt, data, fire) {
@@ -448,6 +455,7 @@ export const ledger = {
         else if (evt === "reset") { tws.cxT = tws.cx = startCx; tws.h = 0.5; }
         else if (evt === "state") { bailOverlay.visible = data === "waiting"; if (data !== "verdict" && stampAnim) { stampAnim = null; stamp.position.copy(STAMP_HOME); stamp.rotation.set(0, 0, 0); g.add(stamp); } }
         else if (evt === "arrive" && data === "verdict") stampAnim = { t: 0, fired: false };
+        else if (evt === "stampAt") tws.stampAt = data; // letter px from its top-left: where the mark will land
         else if (evt === "target") deskSet.visible = data !== "leaderboard";
       },
       update(dt, t) {
@@ -466,7 +474,8 @@ export const ledger = {
           const h = tws.verdictH ?? 3.5, W = 2.85;
           up.set(0, Math.cos(-0.42), Math.sin(-0.42));
           const normal = new THREE.Vector3(0, Math.sin(0.42), Math.cos(0.42));
-          const target = new THREE.Vector3(0.55 + 1.55 + W * 0.22, DESK_Y, -2.35).addScaledVector(up, 0.15 + h * 0.2).addScaledVector(normal, 0.2);
+          const px = W / 640, at = tws.stampAt ?? { x: 560, y: 70 };
+          const target = new THREE.Vector3(0.55 + 1.55 - W / 2 + at.x * px, DESK_Y, -2.35).addScaledVector(up, 0.15 + h - at.y * px).addScaledVector(normal, 0.13);
           const above = target.clone().addScaledVector(normal, 1.4);
           const T0 = 0.5, T1 = 1.0, T2 = 1.12, T3 = 1.45, T4 = 2.2;
           if (stamp.parent !== overlay) overlay.add(stamp);
@@ -478,8 +487,7 @@ export const ledger = {
           else if (s.t < T4) { const k2 = (s.t - T3) / (T4 - T3); p = target.clone().lerp(STAMP_HOME, k2); p.addScaledVector(normal, Math.sin(k2 * Math.PI) * 1.2); tilt = 1 - k2; }
           else { p = STAMP_HOME; tilt = 0; stampAnim = null; g.add(stamp); }
           stamp.position.copy(p);
-          stamp.rotation.set(-Math.PI / 2 + 0.42 + (1 - tilt) * (Math.PI / 2 - 0.42), 0, 0);
-          if (tilt === 0) stamp.rotation.set(0, 0, 0);
+          stamp.rotation.set(tilt * (Math.PI / 2 - 0.42), tilt * 0.19, 0); // handle along the page normal, face on the paper, twisted like the mark
         }
       },
       overlayActive: () => bailOverlay.visible || stamp.parent === overlay,
