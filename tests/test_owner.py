@@ -78,7 +78,7 @@ def test_demo_owner_view_open_to_any_signed_in_user_only_for_demo(tmp_path, monk
     c = make_client(tmp_path, monkeypatch, GITHUB_OAUTH_MOCK="1")
     from app import db
     db.queue_scan("live-demo")
-    db.save_result("live-demo", display_name="Live Demo", avatar_url="/demo/avatar.png",
+    db.save_result("live-demo", display_name="live-demo", avatar_url="/demo/avatar.png",
                    verdict="naughty", score=92, result={"demo": True, "headline": "h", "letter": "Dear elf, planted keys. Santa Claude", "evidence": [], "secrets": {"total": 1, "by_type": {}}, 
                                                         "repo_names": ["plantbuddy"], "repos": []},
                    secrets_found=1, secrets_kept=1, repos_scanned=1,
@@ -96,4 +96,4 @@ def test_demo_never_calls_github(monkeypatch):
     from app import scan
     monkeypatch.setattr(scan, "github", lambda: (_ for _ in ()).throw(AssertionError("GitHub was called")))
     profile, repos = scan.fetch_profile_and_repos("Live-Demo")
-    assert profile["name"] == "Live Demo" and repos[0]["name"] == "plantbuddy"
+    assert profile["name"] == "live-demo" and repos[0]["name"] == "plantbuddy"

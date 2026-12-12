@@ -9,7 +9,7 @@ AVATAR_PATH = "/demo/avatar.png"
 
 PROFILE = {
     "login": DEMO_USER,
-    "name": "Live Demo",
+    "name": DEMO_USER,
     "bio": "Live demo for Santa Claude's Naughty List: a real run on a repo we planted with fake keys.",
     "avatar_url": AVATAR_PATH,
 }

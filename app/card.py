@@ -29,7 +29,7 @@ BRASS = "#B08D57"
 WOOD = "#2A2018"
 MANILA = "#E8D9B0"
 
-CARD_VERSION = 4  # bump when the layout changes so cached PNGs are redrawn
+CARD_VERSION = 5  # bump when the layout changes so cached PNGs are redrawn
 CACHE_DIR = Path(os.environ.get("SANTA_CARDS", Path(os.environ.get("SANTA_DB", "data/santa.db")).parent / "cards"))
 
 
