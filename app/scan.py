@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 from collections import Counter
 from pathlib import Path
 
@@ -51,6 +52,38 @@ LAZY_COMMIT = re.compile(r"(?i)^(update|updates|update [\w./-]+|fix|fixes|fixed|
                          r"create [\w./-]+|delete [\w./-]+)\s*$")
 AI_TRAILER = re.compile(r"(?i)(co-authored-by:.*(claude|copilot|cursor|gemini|codex|devin|openai)|"
                         r"generated with \[?(claude|cursor|copilot)|🤖)")
+
+
+# Clone + gitleaks are the CPU/disk-heavy part on 1 vCPU; the LLM call runs outside this.
+HEAVY_SLOTS = threading.BoundedSemaphore(int(os.environ.get("SANTA_HEAVY_SLOTS", "2")))
+
+# Where keys are usually fake on purpose: tests, fixtures, examples, docs.
+EXCLUDED_PATH = re.compile(
+    r"(?i)(^|/)(tests?|__tests__|spec|specs|fixtures?|mocks?|__mocks__|examples?|samples?|docs?|testdata|demo)(/|$)"
+    r"|(^|/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$|\.(example|sample|template|dist)$"
+)
+# Published sample credentials from vendor docs.
+SAMPLE_VALUES = (
+    "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+    "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",  # jwt.io sample token signature
+    "sk_test_4eC39HqLyjWDarjtT1zdp7dc", "sk_test_BQokikJOvBiI2HlWgH4olfQ2", "pk_test_TYooMQauvdEDq54NiTphI7jx",
+    "xoxb-not-a-real-token", "AIzaSyDdI0hCZtE6vySjMm-WEfRq3CPzqKqqsHI",
+)
+PLACEHOLDER = re.compile(r"(?i)example|xxxx|your[_-]?|dummy|fake|sample|placeholder|changeme|redacted|insert|replace_?me|<.+>")
+# Rules that match "anything key-shaped"; real but vague, so they count less.
+VAGUE_RULES = {"generic-api-key", "jwt", "curl-auth-header", "curl-auth-user"}
+
+
+def classify(finding: dict) -> str:
+    """'ignored' (test/example/sample), 'suspicious' (vague rule) or 'exposed' (provider-specific key)."""
+    value = finding.get("Secret", "")
+    if EXCLUDED_PATH.search(finding.get("File", "")):
+        return "ignored"
+    if any(v in value or v in finding.get("Match", "") for v in SAMPLE_VALUES):
+        return "ignored"
+    if PLACEHOLDER.search(value) or len(set(value)) < 6:
+        return "ignored"
+    return "suspicious" if finding.get("RuleID") in VAGUE_RULES else "exposed"
 
 
 class ScanError(Exception):
@@ -183,8 +216,9 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
         if not repos:
             raise ScanError("No public repos to inspect. Santa can't judge what he can't see.")
 
-        repo_stats, secret_types, private_findings = [], Counter(), []
-        with tempfile.TemporaryDirectory(prefix="santa-") as tmp:
+        repo_stats, private_findings = [], []
+        on_stage("Waiting for a free elf")
+        with HEAVY_SLOTS, tempfile.TemporaryDirectory(prefix="santa-") as tmp:
             for repo in repos:
                 on_stage(f"Reading {repo['name']}")
                 dest = Path(tmp) / repo["name"]
@@ -192,26 +226,34 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
                     continue
                 on_stage(f"Checking {repo['name']} for secrets")
                 for f in gitleaks_repo(dest):
+                    # Ignored findings are still redacted; they just don't count against anyone.
                     vault.add(f.get("Secret", ""))
                     vault.add(f.get("Match", ""))
-                    secret_types[f.get("RuleID", "unknown")] += 1
                     private_findings.append({"repo": repo["name"], "rule": f.get("RuleID", "unknown"),
                                              "file": f.get("File", ""), "line": f.get("StartLine", 0),
-                                             "commit": f.get("Commit", "")})
+                                             "commit": f.get("Commit", ""), "kind": classify(f)})
                 on_stage(f"Sniffing {repo['name']} for slop")
                 repo_stats.append(slop_signals(dest, repo["name"]))
         if not repo_stats:
             raise ScanError("Santa couldn't open any of your repos.")
 
         # Distinct leaked values, not one per commit the same key appears in.
-        distinct = {(f["repo"], f["rule"], f["file"]) for f in private_findings}
-        secrets_found = len(distinct)
-        secret_types = Counter(rule for _, rule, _ in distinct)
+        distinct = {(f["repo"], f["rule"], f["file"], f["kind"]) for f in private_findings}
+        by_kind = {k: Counter(rule for _, rule, _, kind in distinct if kind == k)
+                   for k in ("exposed", "suspicious", "ignored")}
+        secrets_found = sum(by_kind["exposed"].values())
+        suspicious = sum(by_kind["suspicious"].values())
         excerpts = pick_excerpts(repo_stats)
         evidence_pool = {
             "user": {"login": profile.get("login"), "name": profile.get("name"), "bio": profile.get("bio")},
             "repos": [{k: v for k, v in s.items() if not k.startswith("_")} for s in repo_stats],
-            "secrets": {"total": secrets_found, "by_type": dict(secret_types)},
+            "secrets": {
+                "total": secrets_found,
+                "by_type": dict(by_kind["exposed"]),
+                "suspicious": suspicious,
+                "suspicious_by_type": dict(by_kind["suspicious"]),
+                "ignored_test_or_example": sum(by_kind["ignored"].values()),
+            },
             "excerpts": excerpts,
             "commit_messages": [m for s in repo_stats for m in s["_commit_subjects"][:12]],
         }
@@ -238,6 +280,7 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
             "avatar_url": profile.get("avatar_url", ""),
             "result": result,
             "secrets_found": secrets_found,
+            "secrets_kept": secrets_found + suspicious,
             "repos_scanned": len(repo_stats),
             "private_findings": private_findings,
             "model_saw_secret": model_saw_secret,

@@ -33,13 +33,17 @@ SYSTEM = """You are Santa Claude. Santa's workshop is offline, so you audit deve
 repos for him and decide if they're naughty or nice. You judge two charges:
 
 1. Secrets: exposed API keys, tokens and passwords. You only ever see counts and types (the values \
-were redacted before reaching you; you never ask for them). Any leaked secret is serious: tell them \
-to rotate it, because a key in a public repo is burned even after it is deleted.
+were redacted before reaching you; you never ask for them). `secrets.total` counts provider-specific \
+keys (GitHub, AWS, Slack, ...): any of those is serious, tell them to rotate it, because a key in a \
+public repo is burned even after it is deleted. `secrets.suspicious` counts vague key-shaped matches \
+that may be harmless: mention them gently, as "might be", and weigh them lightly. \
+`ignored_test_or_example` were in tests, fixtures, examples or docs, or were published sample keys: \
+never count those against anyone.
 2. Slop: low-effort AI-generated code. Narrating comments ("# Step 1: import the libraries"), piles \
 of planning docs (PLAN.md, IMPLEMENTATION_SUMMARY.md), dead files (main_old.py), commits called \
 "Update", giant one-shot commits.
 
-Scoring: start from 50. Each distinct secret pushes hard toward naughty. Clean history, meaningful \
+Scoring: start from 40. Each exposed secret pushes hard toward naughty; suspicious ones only a little. Clean history, meaningful \
 commit messages and quiet code pull toward nice. Few signals means mostly nice. score >= 50 is naughty.
 
 Voice: warm, witty, North-Pole roast. Specific, never cruel, no insults about the person, only their \
@@ -64,7 +68,7 @@ def judge(payload: dict) -> dict:
 def _judge_anthropic(payload: dict) -> dict:
     import anthropic
 
-    client = anthropic.Anthropic()
+    client = anthropic.Anthropic(max_retries=6)
     resp = client.beta.messages.parse(
         model=ANTHROPIC_MODEL,
         max_tokens=4000,
@@ -99,9 +103,10 @@ def _judge_xai(payload: dict) -> dict:
 def _judge_stub(payload: dict) -> dict:
     """Offline, rule-based verdict for local testing without an API key."""
     repos, secrets = payload["repos"], payload["secrets"]["total"]
+    suspicious = payload["secrets"].get("suspicious", 0)
     slop = sum(r["narrating_comments"] + 3 * len(r["planning_docs"]) + r["lazy_commits"] + 2 * len(r["dead_files"])
                for r in repos)
-    score = min(100, 20 + 30 * secrets + slop)
+    score = min(100, 20 + 30 * secrets + 8 * suspicious + slop)
     evidence = [{"quote": x["text"].splitlines()[0], "repo": x["repo"], "charge": "slop", "remark": "Ho ho hmm."}
                 for x in payload["excerpts"][:3]]
     return _normalise({"verdict": "", "score": score, "headline": f"{secrets} secrets, {slop} slop points",

@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS scans (
 );
 -- Exact locations, for the signed-in owner only (post-MVP "get off the list"). Never rendered publicly.
 CREATE TABLE IF NOT EXISTS findings_private (
-  username TEXT, repo TEXT, rule TEXT, file TEXT, line INTEGER, commit_sha TEXT
+  username TEXT, repo TEXT, rule TEXT, file TEXT, line INTEGER, commit_sha TEXT, kind TEXT
 );
 CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
 INSERT OR IGNORE INTO counters VALUES ('secrets_seen', 0), ('secrets_kept', 0), ('scans', 0);
@@ -45,6 +45,9 @@ def connect() -> sqlite3.Connection:
 def init() -> None:
     with _lock, connect() as c:
         c.executescript(SCHEMA)
+        cols = {r["name"] for r in c.execute("PRAGMA table_info(findings_private)")}
+        if "kind" not in cols:
+            c.execute("ALTER TABLE findings_private ADD COLUMN kind TEXT")
 
 
 def get_scan(username: str) -> dict | None:
@@ -89,7 +92,8 @@ def set_error(username: str, message: str) -> None:
 
 
 def save_result(username: str, *, display_name: str, avatar_url: str, verdict: str, score: int,
-                result: dict, secrets_found: int, repos_scanned: int, private_findings: list[dict]) -> None:
+                result: dict, secrets_found: int, secrets_kept: int, repos_scanned: int,
+                private_findings: list[dict]) -> None:
     with _lock, connect() as c:
         c.execute(
             """UPDATE scans SET status='done', stage='Done', display_name=?, avatar_url=?, verdict=?, score=?,
@@ -99,11 +103,12 @@ def save_result(username: str, *, display_name: str, avatar_url: str, verdict: s
         )
         c.execute("DELETE FROM findings_private WHERE username=?", (username.lower(),))
         c.executemany(
-            "INSERT INTO findings_private VALUES (?, ?, ?, ?, ?, ?)",
-            [(username.lower(), f["repo"], f["rule"], f["file"], f["line"], f["commit"]) for f in private_findings],
+            "INSERT INTO findings_private (username, repo, rule, file, line, commit_sha, kind) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [(username.lower(), f["repo"], f["rule"], f["file"], f["line"], f["commit"], f["kind"])
+             for f in private_findings],
         )
         c.execute("UPDATE counters SET value = value + 1 WHERE name='scans'")
-        c.execute("UPDATE counters SET value = value + ? WHERE name='secrets_kept'", (secrets_found,))
+        c.execute("UPDATE counters SET value = value + ? WHERE name='secrets_kept'", (secrets_kept,))
 
 
 def bump(name: str, by: int = 1) -> None:
@@ -124,3 +129,20 @@ def leaderboard(limit: int = 15) -> dict:
     naughty = sorted(rows, key=lambda r: -r["score"])[:limit]
     nice = sorted(rows, key=lambda r: r["score"])[:limit]
     return {"naughty": naughty, "nice": nice, "total": len(rows)}
+
+
+def active_count() -> int:
+    with connect() as c:
+        return c.execute("SELECT COUNT(*) FROM scans WHERE status IN ('queued', 'running')").fetchone()[0]
+
+
+def pending_usernames() -> list[str]:
+    with connect() as c:
+        return [r[0] for r in c.execute("SELECT username FROM scans WHERE status IN ('queued', 'running')")]
+
+
+def forget(username: str) -> int:
+    with _lock, connect() as c:
+        n = c.execute("DELETE FROM scans WHERE username=?", (username.lower(),)).rowcount
+        c.execute("DELETE FROM findings_private WHERE username=?", (username.lower(),))
+        return n

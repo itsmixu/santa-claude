@@ -39,6 +39,7 @@
     <dt>Naughtiness</dt><dd class="score">{{ scan.score }}/100</dd>
     <dt>Secrets exposed</dt><dd>{{ r.secrets.total }}</dd>
     {% for rule, n in r.secrets.by_type.items() %}<dt class="secret-type">{{ rule }}</dt><dd>{{ n }}</dd>{% endfor %}
+    {% if r.secrets.suspicious %}<dt class="secrets-suspicious">Suspicious, maybe harmless</dt><dd>{{ r.secrets.suspicious }}</dd>{% endif %}
     <dt>Repos read</dt><dd>{{ r.repo_names | join(", ") }}</dd>
   </dl>
   {% if r.secrets.total %}<p class="rotate">Leaked a key? Rotate it now. Deleting it doesn't un-leak it.</p>{% endif %}

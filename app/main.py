@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from fastapi import FastAPI, Form, Request
@@ -13,18 +14,29 @@ from .scan import USERNAME_RE, ScanError, scan_user
 
 log = logging.getLogger("santa")
 HERE = Path(__file__).resolve().parent
-MAX_CONCURRENT_SCANS = 2
+MAX_ACTIVE_SCANS = 12  # threads; the heavy clone+gitleaks part is further limited in scan.HEAVY_SLOTS
+QUEUE_CAP = 40
 
 app = FastAPI(title="Santa Claude's Naughty List")
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
-_slots = asyncio.Semaphore(MAX_CONCURRENT_SCANS)
+_pool = ThreadPoolExecutor(max_workers=MAX_ACTIVE_SCANS, thread_name_prefix="scan")
 _tasks: set[asyncio.Task] = set()
 
 
+def start_scan(username: str) -> None:
+    task = asyncio.create_task(scan_job(username))
+    _tasks.add(task)
+    task.add_done_callback(_tasks.discard)
+
+
 @app.on_event("startup")
-def startup() -> None:
+async def startup() -> None:
     db.init()
+    # Scans in flight when the server last stopped would otherwise sit on "pending" forever.
+    for username in db.pending_usernames():
+        db.queue_scan(username)
+        start_scan(username)
 
 
 def render(request: Request, name: str, **ctx) -> HTMLResponse:
@@ -48,14 +60,12 @@ def run_scan(username: str) -> None:
 
 
 async def scan_job(username: str) -> None:
-    async with _slots:
-        db.set_stage(username, "Starting")
-        await asyncio.to_thread(run_scan, username)
+    await asyncio.get_running_loop().run_in_executor(_pool, run_scan, username)
 
 
 @app.get("/", response_class=HTMLResponse)
-def index(request: Request, error: str | None = None):
-    return render(request, "index.html", error=error, board=db.leaderboard(5))
+def index(request: Request, error: str | None = None, busy: bool = False):
+    return render(request, "index.html", error=error, busy=busy, board=db.leaderboard(5))
 
 
 @app.post("/scan")
@@ -64,10 +74,10 @@ async def scan(username: str = Form(...)):
     if not USERNAME_RE.match(username):
         return RedirectResponse("/?error=That+isn't+a+GitHub+username.", status_code=303)
     if not db.is_fresh(db.get_scan(username)):
+        if db.active_count() >= QUEUE_CAP:
+            return RedirectResponse("/?busy=1", status_code=303)
         db.queue_scan(username)
-        task = asyncio.create_task(scan_job(username))
-        _tasks.add(task)
-        task.add_done_callback(_tasks.discard)
+        start_scan(username)
     return RedirectResponse(f"/u/{username.lower()}", status_code=303)
 
 
