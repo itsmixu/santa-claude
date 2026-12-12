@@ -14,6 +14,7 @@ const POSE = "world:pose";
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let world = null;
+const WAITING = $(".waiting");
 
 const ready = () => root.classList.remove("world-pending");
 const docked = () => innerWidth < 700;
@@ -30,7 +31,7 @@ const typer = (() => {
   const COLS = 43;
   function ensureFeed() {
     if (feed) return feed;
-    const w = $(".waiting");
+    const w = WAITING; // CSS3D detaches it from the document until its first render
     feed = Object.assign(document.createElement("ol"), { className: "feed" });
     w.querySelector(".progress")?.after(feed);
     return feed;
@@ -58,32 +59,24 @@ const typer = (() => {
   return {
     push(line) { queue.push(line); pump(); },
     start() { if (started) return; started = true; world?.emit("reset"); pump(); },
+    get started() { return started; },
     whenIdle() { return new Promise(r => { if (!busy && !queue.length) r(); else onIdle = () => { onIdle = null; r(); }; }); },
   };
 })();
 
-function startPolling() {
-  const el = $("[data-poll]"); if (!el) return;
-  const user = el.dataset.username;
-  let last = null;
-  if (world) typer.push(`File requested: @${user}`);
-  const finish = async () => {
-    if (world) { typer.push("Filed. Taking it to the ledger."); await typer.whenIdle(); await sleep(400); world.savePose(POSE); }
-    location.reload();
+// Pending page: static/poll.js polls and navigates; this only types its lines on the typewriter.
+function connectTyper() {
+  if (flat || root.classList.contains("flat")) return;
+  for (const l of window.scanLines || []) typer.push(l);
+  addEventListener("scan:line", e => typer.push(e.detail));
+  setTimeout(() => typer.start(), 2000); // don't wait forever for the camera to arrive
+  const hooks = (window.scanHooks = window.scanHooks || {});
+  hooks.savePose = () => world?.savePose(POSE);
+  hooks.beforeLeave = async () => {
+    if (!typer.started) return;
+    typer.push("Filed. Taking it to the ledger.");
+    await Promise.race([typer.whenIdle(), sleep(2000)]);
   };
-  const tick = async () => {
-    try {
-      const j = await (await fetch(el.dataset.poll, { cache: "no-store" })).json();
-      updateCounters(j.counters);
-      if (j.progress && j.progress !== last) {
-        last = j.progress;
-        if (world) typer.push(j.progress.replace(/…$/, "")); else { const p = $(".waiting .progress"); if (p) p.textContent = `${j.progress}…`; }
-      }
-      if (j.state && j.state !== "queued" && j.state !== "running") return finish();
-    } catch { /* keep polling */ }
-    setTimeout(tick, 1500);
-  };
-  tick();
 }
 
 // ── leaderboard: swap in fresh rows without reloading the scene
@@ -139,8 +132,9 @@ addEventListener("pointerdown", unlock, { once: true });
 addEventListener("keydown", unlock, { once: true });
 if (page === "leaderboard") startBoardRefresh();
 
+addEventListener("scan:counters", e => updateCounters(e.detail));
 if (flat) { root.classList.add("flat"); ready(); }
 else {
   try { await boot(); } catch (err) { console.error("3D unavailable, staying flat", err); root.classList.add("flat"); root.classList.remove("has-world"); ready(); }
 }
-if (page === "pending") startPolling(); // after boot, so lines go to the typewriter when the world is up
+if (page === "pending") connectTyper();
