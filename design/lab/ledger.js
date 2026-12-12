@@ -455,6 +455,7 @@ export const ledger = {
         else if (evt === "reset") { tws.cxT = tws.cx = startCx; tws.h = 0.5; }
         else if (evt === "state") { bailOverlay.visible = data === "waiting"; if (data !== "verdict" && stampAnim) { stampAnim = null; stamp.position.copy(STAMP_HOME); stamp.rotation.set(0, 0, 0); g.add(stamp); } }
         else if (evt === "arrive" && data === "verdict") stampAnim = { t: 0, fired: false };
+        else if (evt === "stampSkip") stampAnim = null; // phones: the mark animates on its own
         else if (evt === "stampAt") tws.stampAt = data; // letter px from its top-left: where the mark will land
         else if (evt === "target") deskSet.visible = data !== "leaderboard";
       },

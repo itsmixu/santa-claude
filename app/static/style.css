@@ -211,11 +211,10 @@ html.has-world .site-footer { position: fixed; left: 12px; bottom: 12px; z-index
 
 /* the stamp decal lands where the 3D stamp hits the letter */
 .verdict-header { position: relative; }
-.verdict-header.no-avatar { padding-right: 130px; }
-.stamp-decal { position: absolute; left: -14px; top: 50%; z-index: 2; pointer-events: none; font: 700 32px/1.1 var(--stencil); color: var(--stamp);
-  border: 4px solid var(--stamp); padding: 1px 10px; transform: translateY(-50%) rotate(-11deg); mix-blend-mode: multiply; opacity: .85;
-  animation: thunk .16s cubic-bezier(.2, 1.6, .4, 1) both; }
-.no-avatar > .stamp-decal { left: auto; right: 0; top: 10px; transform: rotate(-11deg); }
+html.has-world .page-verdict .verdict-header, html.has-world body.page-verdict .verdict-header { padding-right: 190px; } /* reserved for GIFT / COAL */
+.stamp-decal { position: absolute; right: -6px; top: -4px; z-index: 2; pointer-events: none; font: 700 56px/1 var(--stencil); color: var(--stamp);
+  border: 6px solid var(--stamp); padding: 4px 16px 2px; transform: rotate(-9deg); mix-blend-mode: multiply; opacity: .9;
+  animation: thunk .18s cubic-bezier(.2, 1.6, .4, 1) both; }
 .stamp-decal.nice { color: var(--nice); border-color: var(--nice); }
 @keyframes thunk { from { scale: 1.7; opacity: 0; } }
 
@@ -233,6 +232,8 @@ html.has-world .site-footer { position: fixed; left: 12px; bottom: 12px; z-index
   html.has-world .site-footer p { font-size: 9px; padding: 3px 6px; }
   .scan-status { left: 8px; right: 8px; bottom: auto; top: 84px; max-width: none; font-size: 13px; }
   html.flat .scan-status, html:not(.has-world) .scan-status { top: auto; bottom: 8px; }
+  html.has-world body.page-verdict .verdict-header { padding-right: 0; padding-top: 64px; }
+  .stamp-decal { font-size: 40px; border-width: 5px; top: 0; right: 4px; }
   .owner-report, .fix-prompt, .owner-denied { padding: 20px 18px; }
   .owner-report h1, .owner-denied h1 { font-size: 30px; }
   .fix-prompt h2 { font-size: 26px; }

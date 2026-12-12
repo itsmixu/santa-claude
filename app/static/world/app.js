@@ -1,23 +1,26 @@
-// Boots the 3D Records Dept. on top of the server-rendered pages. Without WebGL, with reduced motion,
-// or if anything here fails, the page stays the plain flat page (html.flat). Polling works in both modes.
+// Boots the 3D Records Dept. on top of the server-rendered pages and keeps it alive across them: in 3D,
+// same-site links and the scan form are fetched and swapped in (one continuous scene); any failure falls
+// back to a normal page load. Without WebGL, with reduced motion or ?flat, pages stay plain (html.flat).
 import { createWorld, webglOK } from "./world.js";
 import { ledger } from "./ledger.js";
 import { sfx, unlock } from "./sfx.js";
 
 const root = document.documentElement;
-const page = (document.body.className.match(/page-(\w+)/) || [])[1] || "index";
-const STATE = { index: "landing", pending: "waiting", verdict: "verdict", leaderboard: "leaderboard", error: "verdict", owner: "owner" }[page] ?? "landing";
-const BACKDROP = page === "owner"; // long, copyable text: the scene sits behind a normal scrolling page
+const STATES = { index: "landing", pending: "waiting", verdict: "verdict", leaderboard: "leaderboard", error: "verdict", owner: "owner" };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const flat = reduce || !webglOK() || new URLSearchParams(location.search).has("flat");
-const POSE = "world:pose";
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let world = null;
-const WAITING = $(".waiting");
-
 const ready = () => root.classList.remove("world-pending");
 const docked = () => innerWidth < 700;
+const T = new URLSearchParams(location.search).has("shots") ? (window.__t = {}) : {}; // screenshot timing hooks
+let world = null, page = "index", STATE = "landing", BACKDROP = false;
+
+function readPage() {
+  page = (document.body.className.match(/page-(\w+)/) || [])[1] || "index";
+  STATE = STATES[page] ?? "landing";
+  BACKDROP = page === "owner"; // long, copyable text: the scene sits behind a normal scrolling page
+}
 
 function updateCounters(c) {
   if (!c) return;
@@ -25,21 +28,18 @@ function updateCounters(c) {
     document.querySelectorAll(cls).forEach(el => { if (c[k] != null) el.textContent = c[k]; });
 }
 
-// ── waiting: type each new progress line on the typewriter (world) or show it (flat)
-const typer = (() => {
-  const queue = []; let busy = false, feed = null, started = false, onIdle = null;
+// ── waiting: type each progress line on the typewriter. One typer per pending page.
+function makeTyper(paper) {
+  const queue = []; let busy = false, feed = null, started = false, dead = false, onIdle = null;
   const COLS = 43;
   function ensureFeed() {
-    if (feed) return feed;
-    const w = WAITING; // CSS3D detaches it from the document until its first render
-    feed = Object.assign(document.createElement("ol"), { className: "feed" });
-    w.querySelector(".progress")?.after(feed);
+    if (!feed) { feed = Object.assign(document.createElement("ol"), { className: "feed" }); paper.querySelector(".progress")?.after(feed); }
     return feed;
   }
   async function typeLine(text) {
     const li = Object.assign(document.createElement("li"), { className: "typing", innerHTML: '<span class="msg"></span>' });
     ensureFeed().append(li);
-    for (let col = 0; col < text.length; col++) {
+    for (let col = 0; col < text.length && !dead; col++) {
       const ch = text[col];
       li.firstChild.textContent += ch;
       world?.emit("type", { col: col % COLS, ch });
@@ -49,58 +49,59 @@ const typer = (() => {
       await sleep(1000 / 26 * (0.6 + Math.random() * 0.8) + (ch === " " ? 40 : 0));
     }
     li.classList.remove("typing");
+    if (dead) return;
     await sleep(240); world?.emit("return"); sfx.ret(); await sleep(380);
   }
   async function pump() {
     if (busy || !started) return; busy = true;
-    while (queue.length) await typeLine(queue.shift());
+    while (queue.length && !dead) await typeLine(queue.shift());
     busy = false; onIdle?.();
   }
   return {
     push(line) { queue.push(line); pump(); },
     start() { if (started) return; started = true; world?.emit("reset"); pump(); },
+    kill() { dead = true; queue.length = 0; onIdle?.(); },
     get started() { return started; },
     whenIdle() { return new Promise(r => { if (!busy && !queue.length) r(); else onIdle = () => { onIdle = null; r(); }; }); },
   };
-})();
+}
+let typer = null;
+addEventListener("scan:line", e => typer?.push(e.detail));
+addEventListener("scan:counters", e => updateCounters(e.detail));
 
-// Pending page: static/poll.js polls and navigates; this only types its lines on the typewriter.
-function connectTyper() {
-  if (flat || root.classList.contains("flat")) return;
-  for (const l of window.scanLines || []) typer.push(l);
-  addEventListener("scan:line", e => typer.push(e.detail));
-  setTimeout(() => typer.start(), 2000); // don't wait forever for the camera to arrive
+function connectTyper(paper) {
+  typer?.kill(); typer = null;
   const hooks = (window.scanHooks = window.scanHooks || {});
-  hooks.savePose = () => world?.savePose(POSE);
+  hooks.beforeLeave = null;
+  if (!world || !paper) return;
+  const t = (typer = makeTyper(paper));
+  for (const l of window.scanLines || []) t.push(l);
+  setTimeout(() => t.start(), 2000); // don't wait forever for the camera to arrive
   hooks.beforeLeave = async () => {
-    if (!typer.started) return;
-    typer.push("Filed. Taking it to the ledger.");
-    await Promise.race([typer.whenIdle(), sleep(2000)]);
+    if (!t.started) return;
+    t.push("Filed. Taking it to the ledger.");
+    await Promise.race([t.whenIdle(), sleep(2000)]);
   };
 }
 
 // ── leaderboard: swap in fresh rows without reloading the scene
-function startBoardRefresh() {
-  setInterval(async () => {
-    try {
-      const doc = new DOMParser().parseFromString(await (await fetch(location.href, { cache: "no-store" })).text(), "text/html");
-      const fresh = doc.querySelector(".leaderboard"), cur = document.querySelector(".leaderboard");
-      if (fresh && cur && fresh.innerHTML !== cur.innerHTML) cur.innerHTML = fresh.innerHTML;
-      const c = {}; for (const [cls, k] of [[".secrets-seen", "secrets_seen"], [".secrets-kept", "secrets_kept"], [".scans", "scans"]]) { const v = doc.querySelector(cls); if (v) c[k] = v.textContent; }
-      updateCounters(c);
-    } catch { /* try again next time */ }
-  }, 10000);
-}
+setInterval(async () => {
+  if (page !== "leaderboard" || document.hidden) return;
+  try {
+    const doc = new DOMParser().parseFromString(await (await fetch("/leaderboard", { cache: "no-store" })).text(), "text/html");
+    const fresh = doc.querySelector(".leaderboard"), cur = $(".leaderboard");
+    if (page === "leaderboard" && fresh && cur && fresh.innerHTML !== cur.innerHTML) cur.innerHTML = fresh.innerHTML;
+    const c = {}; for (const [cls, k] of [[".secrets-seen", "secrets_seen"], [".secrets-kept", "secrets_kept"], [".scans", "scans"]]) { const v = doc.querySelector(cls); if (v) c[k] = v.textContent; }
+    updateCounters(c);
+  } catch { /* try again next time */ }
+}, 10000);
 
-// The mark lands on the avatar (a photo, not text or a link); without one, in the header's reserved corner.
+// ── verdict: GIFT or COAL goes in the header's reserved top-right corner, where nothing else sits
 function stampSpot() {
   const letter = $(".verdict"), header = letter?.querySelector(".verdict-header"); if (!header) return null;
-  const target = header.querySelector(".avatar");
-  header.classList.toggle("no-avatar", !target);
-  let x = 0, y = 0, n = target || header;
-  for (; n && n !== letter; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
-  return target ? { x: x + target.offsetWidth / 2, y: y + target.offsetHeight / 2 - letter.scrollTop }
-                : { x: x + header.offsetWidth - 70, y: y + 40 - letter.scrollTop };
+  let x = 0, y = 0;
+  for (let n = header; n && n !== letter; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+  return { x: x + header.offsetWidth - 90, y: y + 40 - letter.scrollTop };
 }
 function stampDecal() {
   if (page !== "verdict") return;
@@ -121,41 +122,143 @@ function splitEvidence() {
   $(".verdict").after(sheet);
 }
 
-async function boot() {
-  await Promise.race([document.fonts.ready, sleep(1500)]);
-  const host = $("#world");
-  world = createWorld({ host, options: { docked: docked(), fps: page === "leaderboard" ? 20 : BACKDROP ? 15 : 30 } });
-  world.setTheme(ledger);
-  const focused = document.activeElement, sel = focused?.selectionStart;
+// Inline handlers don't survive a swap reliably, so the copy button is bound here.
+function bindCopy() {
+  document.querySelectorAll(".copy-prompt").forEach(btn => {
+    btn.onclick = async () => {
+      const ta = $(btn.dataset.copy || ".fix-prompt-text");
+      try { await navigator.clipboard.writeText(ta?.value ?? ""); btn.textContent = "Copied"; }
+      catch { ta?.focus(); ta?.select(); btn.textContent = "Press Ctrl+C to copy"; }
+    };
+  });
+}
+
+// Everything a freshly shown page needs, on first load and after every swap.
+function setupPage() {
+  readPage();
+  bindCopy();
+  if (!world) return;
   const cta = $("[data-anchor=owner-cta]"), letter = $(".verdict");
   if (cta && letter) { delete cta.dataset.anchor; letter.append(cta); }
   if (page === "verdict") splitEvidence();
+  const paper = $(".waiting"); // grab it now: CSS3D detaches it from the document until its first render
   if (!BACKDROP) document.querySelectorAll("[data-anchor]").forEach(el => { if (el.dataset.anchor !== "counter" && !(page === "index" && el.dataset.anchor === "leaderboard")) world.attach(el, el.dataset.anchor); });
-  root.classList.add("has-world");
   root.classList.toggle("world-backdrop", BACKDROP);
+  world.setOptions({ fps: page === "leaderboard" ? 20 : BACKDROP ? 15 : 30 });
+  connectTyper(page === "pending" ? paper : null);
+}
+
+// ── client-side navigation (3D only)
+let navSeq = 0;
+function swapIn(doc) {
+  const main = doc.querySelector("main"), cls = doc.body?.className ?? "";
+  if (!main || !/page-\w+/.test(cls)) throw new Error("unexpected markup");
+  window.scanPoll?.stop();
+  world.detachAll();
+  $("main").replaceWith(document.adoptNode(main));
+  const foot = doc.querySelector(".site-footer"); if (foot) $(".site-footer")?.replaceWith(document.adoptNode(foot));
+  document.body.className = cls;
+  document.title = doc.title;
+  window.scanPoll?.start(); // before setupPage: attaching lifts [data-poll] out of the document
+  setupPage();
+  scrollTo(0, 0);
+  world.goTo(STATE);
+}
+async function navigate(url, { method = "GET", body = null, mode = "push", fallback } = {}) {
+  const seq = ++navSeq;
+  const bail = fallback || (() => location.assign(url));
+  try {
+    const res = await fetch(url, { method, body, credentials: "same-origin", headers: { Accept: "text/html" } });
+    const final = new URL(res.url || url, location.href);
+    if (final.origin !== location.origin || /^\/(auth|static|api)\//.test(final.pathname)) return bail();
+    if (!(res.headers.get("content-type") || "").includes("text/html")) return bail();
+    const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+    if (seq !== navSeq) return; // a newer navigation won
+    swapIn(doc);
+    const href = final.pathname + final.search + final.hash;
+    if (mode === "push") history.pushState({ nav: 1 }, "", href); else history.replaceState({ nav: 1 }, "", href);
+  } catch (err) {
+    console.warn("swap failed, loading normally", err);
+    bail();
+  }
+}
+function interceptable(a) {
+  if (!world || !a || a.target || a.hasAttribute("download") || a.dataset.go) return false;
+  const u = new URL(a.href, location.href);
+  if (u.origin !== location.origin) return false;
+  if (/^\/(auth|static|api)\//.test(u.pathname) || /\/owner$/.test(u.pathname) || /\.json$/.test(u.pathname)) return false; // sign-in is a real navigation
+  if (u.pathname === location.pathname && u.search === location.search && u.hash) return false; // in-page anchor
+  return true;
+}
+function startNavigation() {
+  history.replaceState({ nav: 1 }, "", location.href);
+  window.scanNavigate = url => navigate(url, { mode: "replace", fallback: () => location.reload() });
+  document.addEventListener("click", e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest("a[href]");
+    if (!interceptable(a)) return;
+    e.preventDefault();
+    navigate(a.href);
+  });
+  document.addEventListener("submit", e => {
+    const form = e.target;
+    if (e.defaultPrevented || !form.matches("form[action='/scan']")) return;
+    e.preventDefault();
+    navigate(form.action, { method: "POST", body: new URLSearchParams(new FormData(form)), fallback: () => form.submit() });
+  });
+  addEventListener("popstate", () => navigate(location.href, { mode: "none" }));
+}
+
+async function boot() {
+  await Promise.race([document.fonts.ready, sleep(1500)]);
+  world = createWorld({ host: $("#world"), options: { docked: docked() } });
+  world.setTheme(ledger);
+  const focused = document.activeElement, sel = focused?.selectionStart;
+  setupPage();
+  root.classList.add("has-world");
   if (focused?.matches?.("input")) { focused.focus(); try { focused.setSelectionRange(sel, sel); } catch {} }
 
-  const T = new URLSearchParams(location.search).has("shots") ? (window.__t = {}) : {}; // screenshot timing hooks
-  world.onArrive = s => { T.arrive = performance.now(); if (s === "verdict") { const at = stampSpot(); if (at) world.emit("stampAt", at); } onArrive(s); };
-  const onArrive = s => { if (s === "waiting") typer.start(); };
+  world.onArrive = s => {
+    T.arrive = performance.now();
+    if (s === "verdict") {
+      if (docked()) { world.emit("stampSkip"); setTimeout(stampDecal, 250); } // the 3D stamp would land off the sheet
+      else { const at = stampSpot(); if (at) world.emit("stampAt", at); }
+    }
+    if (s === "waiting") typer?.start();
+  };
   world.onEvent = e => { if (e === "stamp") { T.hit = performance.now(); stampDecal(); } };
   addEventListener("resize", () => world.setOptions({ docked: docked() }));
-  addEventListener("pagehide", () => world.savePose(POSE));
   document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); world.goTo(a.dataset.go); } });
+  startNavigation();
 
-  const saved = sessionStorage.getItem(POSE); sessionStorage.removeItem(POSE);
-  if (saved) { sessionStorage.setItem(POSE, saved); world.enterFromSaved(STATE, POSE); sessionStorage.removeItem(POSE); }
-  else { world.goTo("landing", { instant: true }); if (STATE !== "landing") { await sleep(300); world.goTo(STATE); } }
+  // direct load: the landing is instant; the owner page (fresh after sign-in) settles in close by;
+  // anything else flies in from the lookout, through the door
+  world.goTo("landing", { instant: true });
+  if (BACKDROP) world.enterNear(STATE);
+  else if (STATE !== "landing") { await sleep(300); world.goTo(STATE); }
   ready();
+}
+
+// If no frame renders at all while the tab is visible, the 3D panels never show: drop to the flat page.
+function goFlat(why) {
+  console.warn("3D unavailable, staying flat:", why);
+  try { world?.dispose(); } catch {}
+  world = null; window.scanNavigate = null;
+  root.classList.add("flat"); root.classList.remove("has-world", "world-backdrop", "world-pending");
+  bindCopy();
+}
+function watchFrames() {
+  if (!world) return;
+  if (document.hidden) { addEventListener("visibilitychange", watchFrames, { once: true }); return; }
+  const n0 = world.rendered;
+  setTimeout(() => { if (world && !document.hidden && world.rendered === n0) goFlat("no frames rendered"); }, 3000);
 }
 
 addEventListener("pointerdown", unlock, { once: true });
 addEventListener("keydown", unlock, { once: true });
-if (page === "leaderboard") startBoardRefresh();
 
-addEventListener("scan:counters", e => updateCounters(e.detail));
-if (flat) { root.classList.add("flat"); ready(); }
+readPage();
+if (flat) { root.classList.add("flat"); bindCopy(); ready(); }
 else {
-  try { await boot(); } catch (err) { console.error("3D unavailable, staying flat", err); root.classList.add("flat"); root.classList.remove("has-world"); ready(); }
+  try { await boot(); watchFrames(); } catch (err) { goFlat(err); }
 }
-if (page === "pending") connectTyper();

@@ -156,6 +156,10 @@ export function createWorld({ host, options = {} }) {
     placePanel(name, p);
     return p;
   }
+  function detachAll() { // client-side navigation: the next page brings its own panels
+    for (const [, p] of panels) { sizeObs.unobserve(p.el); cssScene.remove(p.obj); p.wrap.remove(); p.el.remove(); }
+    panels.clear(); dock.replaceChildren(); dock.classList.remove("has-panel");
+  }
   function placePanel(name, p) {
     const a = anchors[name];
     if (!a) { p.obj.visible = false; return; }
@@ -207,6 +211,14 @@ export function createWorld({ host, options = {} }) {
     flight = { path, t0: performance.now(), dur: (duration ?? opt.flyDuration * (path.long ? 1 : 0.55)) * 1000, to: next, fixP: new THREE.Vector3(), fixL: new THREE.Vector3() };
     setActive(null);
     state = next;
+    // content never waits on the camera: if frames stall (hidden tab, slow software GL), land anyway
+    const f = flight; setTimeout(() => { if (flight === f) land(); }, f.dur + 1500);
+  }
+  function land() { // always end exactly on the current target pose
+    if (!flight) return;
+    const to = flight.to, s = shotOf(to); flight = null;
+    camera.position.copy(s.pos); look.copy(s.look); camera.lookAt(look);
+    setActive(to); interior?.on?.("arrive", to, fire); onArrive?.(to);
   }
   function scrub(t, to = "waiting") { // lab only: scrub the landing → first interior shot path
     const s = shotOf("landing"); state = "landing";
@@ -217,6 +229,12 @@ export function createWorld({ host, options = {} }) {
   }
   // per-page fly-in: remember the pose so the next page load can start where this one ended
   function savePose(key = "world:pose") { sessionStorage.setItem(key, JSON.stringify({ p: camera.position.toArray(), l: look.toArray(), s: state })); }
+  // direct load of an inner page: start just behind its pose and settle in, rather than flying through the house
+  function enterNear(next) {
+    const s = shotOf(next);
+    camera.position.copy(s.pos).addScaledVector(s.pos.clone().sub(s.look), 0.4); camera.position.y += 0.6; look.copy(s.look);
+    camera.userData.ready = true; state = next; goTo(next, { duration: 1.4 });
+  }
   function enterFromSaved(next, key = "world:pose") {
     const raw = sessionStorage.getItem(key);
     if (raw) { const { p, l, s } = JSON.parse(raw); camera.position.fromArray(p); look.fromArray(l); state = s; camera.userData.ready = true; }
@@ -224,23 +242,19 @@ export function createWorld({ host, options = {} }) {
   }
 
   // ---- loop (throttled; nothing allocated per frame)
-  let running = true, paused = false, last = 0, raf = 0, frames = 0, fpsT = 0, fpsShown = 0, overDirty = false, onArrive = null, onEvent = null;
+  let running = true, paused = false, last = 0, raf = 0, frames = 0, rendered = 0, fpsT = 0, fpsShown = 0, overDirty = false, onArrive = null, onEvent = null;
   const clock = { t: 0 };
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (!running) return;
     if (now - last < 1000 / opt.fps - 1) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now; clock.t += dt;
-    frames++; if (now - fpsT > 1000) { fpsShown = frames; frames = 0; fpsT = now; }
+    frames++; rendered++; if (now - fpsT > 1000) { fpsShown = frames; frames = 0; fpsT = now; }
 
     if (flight) {
       const k = Math.min(1, Math.max(0, (now - flight.t0) / flight.dur)), e = ease(k); // rAF time can precede t0
       flight.path.p.getPoint(e, camera.position).addScaledVector(flight.fixP, e); flight.path.l.getPoint(e, look).addScaledVector(flight.fixL, e);
-      if (k >= 1) {
-        const to = flight.to, s = shotOf(to); flight = null;
-        camera.position.copy(s.pos); look.copy(s.look); // always end exactly on the current target pose
-        setActive(to); interior?.on?.("arrive", to, fire); onArrive?.(to);
-      }
+      if (k >= 1) land();
     }
     camera.lookAt(look);
 
@@ -317,9 +331,11 @@ export function createWorld({ host, options = {} }) {
     });
   }
   function dispose() {
+    // panels first, so the page keeps its content even if GL teardown throws; next may be a lifted panel too
+    for (const [, p] of [...panels].reverse()) p.home?.insertBefore(p.el, p.next?.parentNode === p.home ? p.next : null);
+    panels.clear();
     cancelAnimationFrame(raf); ro.disconnect(); sizeObs.disconnect(); document.removeEventListener("visibilitychange", onVis);
     disposeTree(scene); disposeTree(overScene); renderer.dispose(); over.dispose();
-    for (const [, p] of panels) p.home?.insertBefore(p.el, p.next ?? null);
     host.replaceChildren();
   }
 
@@ -327,10 +343,10 @@ export function createWorld({ host, options = {} }) {
   raf = requestAnimationFrame(frame);
 
   return {
-    setTheme, attach, goTo, scrub, setOptions, dispose, savePose, enterFromSaved,
+    setTheme, attach, detachAll, enterNear, goTo, scrub, setOptions, dispose, savePose, enterFromSaved,
     emit: (evt, data) => interior?.on?.(evt, data, fire),
     wrapOf: name => panels.get(name)?.wrap,
-    get state() { return state; }, get fps() { return fpsShown; },
+    get state() { return state; }, get fps() { return fpsShown; }, get rendered() { return rendered; },
     set onArrive(fn) { onArrive = fn; }, set onEvent(fn) { onEvent = fn; },
     pause(p) { paused = p; running = !p && !document.hidden; },
     renderer, camera, scene,
