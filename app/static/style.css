@@ -104,10 +104,70 @@ button:active, .actions a:active { translate: 2px 2px; box-shadow: 1px 1px 0 var
 .total, .next { color: var(--paper); text-align: center; font-size: 14px; }
 .next a { color: var(--paper); }
 
+/* owner link on the verdict (sign in to see your own file) */
+.owner-cta { margin-top: 22px; padding-top: 14px; border-top: 1px dashed var(--ink); display: grid; gap: 6px; }
+.owner-signin { justify-self: start; font: 700 17px var(--body); background: var(--paper-hi); color: var(--ink); padding: 10px 16px; text-decoration: none; box-shadow: inset 0 0 0 2px var(--ink), 4px 4px 0 var(--carbon); }
+.owner-signin:hover { translate: -1px -1px; box-shadow: inset 0 0 0 2px var(--ink), 5px 5px 0 var(--carbon); }
+.owner-cta-note { font-size: 13px; color: var(--carbon); }
+
+/* owner's file: exact locations, then the fix prompt */
+.owner-report, .fix-prompt, .owner-denied { position: relative; background: var(--paper); color: var(--ink); padding: 34px 38px;
+  background-image: repeating-linear-gradient(transparent 0 27px, #7fa3c466 27px 28px); background-position: 0 8px;
+  box-shadow: 0 2px 0 #c9b98e, 0 14px 30px #0006; }
+.owner-report h1, .owner-denied h1 { font: 400 40px/1.05 var(--type); margin-bottom: 10px; }
+.owner-report h1::before { content: "Confidential · owner's copy"; display: block; font: 700 13px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--stamp); margin-bottom: 10px; }
+.owner-note { font-size: 14px; color: var(--carbon); }
+.rotate-first { margin: 16px 0 4px; border: 2px solid var(--stamp); color: var(--stamp); padding: 10px 12px; font-size: 15px; rotate: -.6deg; background: #b8261e0d; }
+.rotate-first strong { font-family: var(--stencil); font-size: 18px; letter-spacing: .04em; text-transform: uppercase; margin-right: 4px; }
+.owner-findings { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 12px; }
+.owner-finding { background: var(--paper-hi); outline: 1px dashed var(--ink); padding: 10px 12px; min-width: 0; }
+.owner-finding.none { font-style: italic; color: var(--carbon); outline-style: dotted; }
+.finding-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.finding-kind { font: 700 13px var(--stencil); letter-spacing: .08em; text-transform: uppercase; padding: 1px 6px; border: 2px solid currentColor; }
+.kind-exposed .finding-kind { color: var(--stamp); }
+.kind-suspicious .finding-kind { color: var(--carbon); }
+.kind-ignored .finding-kind { color: #1f1b1688; }
+.kind-ignored { opacity: .75; }
+.owner-finding code { font: 15px/1.45 var(--body); overflow-wrap: anywhere; }
+.finding-rule { font-weight: 700; }
+.finding-env { background: var(--ink); color: var(--paper); padding: 0 6px; }
+.finding-where { margin-top: 6px; }
+.finding-sightings { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+.finding-sightings a { color: var(--carbon); }
+.finding-rotate { margin-top: 8px; }
+.finding-rotate a { font-weight: 700; color: var(--stamp); }
+
+.fix-prompt h2 { font: 400 32px/1.1 var(--type); margin-bottom: 8px; }
+.fix-prompt h2::before { content: "Form NL-26 · the fix"; display: block; font: 700 13px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--carbon); margin-bottom: 8px; }
+.fix-prompt > p { font-size: 15px; }
+.fix-prompt code { background: var(--ink); color: var(--paper); padding: 0 5px; }
+.fix-prompt-text { display: block; width: 100%; margin: 16px 0 18px; min-height: 340px; resize: vertical; font: 14px/1.55 var(--body); color: var(--paper);
+  background: var(--ink); border: 0; border-radius: 0; padding: 14px 16px; box-shadow: inset 0 0 0 1px #ffffff22; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fix-prompt-text:focus { outline: 3px solid var(--carbon); outline-offset: 2px; }
+.copy-prompt { font-size: 20px; padding: 16px 28px; background: var(--stamp); color: var(--card); box-shadow: 5px 5px 0 var(--ink); }
+.copy-prompt:hover { box-shadow: 6px 6px 0 var(--ink); }
+.copy-prompt:active { box-shadow: 1px 1px 0 var(--ink); }
+.copy-prompt::before { content: "\2398\00a0"; font-weight: 400; }
+.sign-out { justify-self: center; }
+.sign-out button, .owner-denied button { background: transparent; color: var(--paper); font-size: 14px; padding: 8px 14px; box-shadow: inset 0 0 0 2px var(--paper); }
+.owner-denied button { color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); margin-top: 18px; }
+.owner-denied p + p { margin-top: 12px; }
+
 /* ───────── 3D mode (html.has-world, set by world/app.js) ───────── */
 html.world-pending body:not(.page-index) main { visibility: hidden; }
 html.has-world body { overflow: hidden; background: var(--night); }
 html.has-world main, html.has-world .total, html.has-world .next { display: none; }
+/* owner pages: the office is a backdrop, the file scrolls in front of it */
+html.has-world.world-backdrop body { overflow: auto; }
+html.has-world.world-backdrop main { display: grid; }
+html.has-world.world-backdrop .next { display: block; }
+html.has-world.world-backdrop main { position: relative; z-index: 5; justify-items: end; padding: 64px max(24px, 4vw) 80px; }
+html.has-world.world-backdrop main > * { width: min(660px, 100%); }
+html.has-world.world-backdrop .next { justify-self: end; }
+html.has-world.world-backdrop #world { position: fixed; }
+html.has-world.world-backdrop .sign-out button { background: var(--ink); box-shadow: 0 0 0 2px var(--brass); }
+html.has-world.world-backdrop .next a { background: var(--ink); padding: 6px 12px; box-shadow: 0 0 0 2px var(--brass); text-decoration: none; }
+html.has-world.world-backdrop main > .sign-out, html.has-world.world-backdrop main > .next { width: auto; justify-self: end; }
 #world { display: none; }
 html.has-world #world { display: block; position: fixed; inset: 0; overflow: hidden; }
 #world .world-gl, #world .world-css, #world .world-over { position: absolute; inset: 0; }
@@ -154,5 +214,12 @@ html.has-world .site-footer { position: fixed; left: 12px; bottom: 12px; z-index
   html.has-world .site-footer { left: 8px; right: 8px; top: 46px; bottom: auto; justify-content: flex-start; }
   html.has-world .site-footer p { font-size: 9px; padding: 3px 6px; }
   .world-dock .stamp-decal { top: 70px; bottom: auto; right: 4%; font-size: 40px; }
+  .owner-report, .fix-prompt, .owner-denied { padding: 20px 18px; }
+  .owner-report h1, .owner-denied h1 { font-size: 30px; }
+  .fix-prompt h2 { font-size: 26px; }
+  .fix-prompt-text { font-size: 13px; min-height: 300px; padding: 12px; }
+  .copy-prompt { position: sticky; bottom: 12px; width: 100%; justify-self: stretch; }
+  html.has-world.world-backdrop main { justify-items: center; padding: 92px 10px 60px; }
+  html.has-world.world-backdrop .next, html.has-world.world-backdrop .sign-out { justify-self: center; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

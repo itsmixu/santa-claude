@@ -418,6 +418,7 @@ export const ledger = {
         verdict: { pos: [1.7, 5.4, 2.4], look: [1.9, 3.55, -2.5] },
         card: { pos: [2.85, 3.25, 1.75], look: [3.55, 2.85, -0.72] },
         leaderboard: { pos: [0, 5.9, 3.4], look: [0, 5.5, -7.4] },
+        owner: { pos: [-6.0, 3.0, 3.2], look: [-7.2, 1.9, -3.4] }, // the open drawer: backdrop for the owner's file
       },
       // per-frame placement of panels whose 3D position depends on their own height or on moving parts
       place(name, obj, hWorld) {

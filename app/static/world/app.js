@@ -6,7 +6,8 @@ import { sfx, unlock } from "./sfx.js";
 
 const root = document.documentElement;
 const page = (document.body.className.match(/page-(\w+)/) || [])[1] || "index";
-const STATE = { index: "landing", pending: "waiting", verdict: "verdict", leaderboard: "leaderboard", error: "verdict" }[page] ?? "landing";
+const STATE = { index: "landing", pending: "waiting", verdict: "verdict", leaderboard: "leaderboard", error: "verdict", owner: "owner" }[page] ?? "landing";
+const BACKDROP = page === "owner"; // long, copyable text: the scene sits behind a normal scrolling page
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const flat = reduce || !webglOK() || new URLSearchParams(location.search).has("flat");
 const POSE = "world:pose";
@@ -112,11 +113,14 @@ function stampDecal() {
 async function boot() {
   await Promise.race([document.fonts.ready, sleep(1500)]);
   const host = $("#world");
-  world = createWorld({ host, options: { docked: docked(), fps: page === "leaderboard" ? 20 : 30 } });
+  world = createWorld({ host, options: { docked: docked(), fps: page === "leaderboard" ? 20 : BACKDROP ? 15 : 30 } });
   world.setTheme(ledger);
   const focused = document.activeElement, sel = focused?.selectionStart;
-  document.querySelectorAll("[data-anchor]").forEach(el => { if (el.dataset.anchor !== "counter" && !(page === "index" && el.dataset.anchor === "leaderboard")) world.attach(el, el.dataset.anchor); });
+  const cta = $("[data-anchor=owner-cta]"), letter = $(".verdict");
+  if (cta && letter) { delete cta.dataset.anchor; letter.append(cta); }
+  if (!BACKDROP) document.querySelectorAll("[data-anchor]").forEach(el => { if (el.dataset.anchor !== "counter" && !(page === "index" && el.dataset.anchor === "leaderboard")) world.attach(el, el.dataset.anchor); });
   root.classList.add("has-world");
+  root.classList.toggle("world-backdrop", BACKDROP);
   if (focused?.matches?.("input")) { focused.focus(); try { focused.setSelectionRange(sel, sel); } catch {} }
 
   world.onArrive = s => { if (s === "waiting") typer.start(); };
