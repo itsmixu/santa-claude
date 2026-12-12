@@ -35,7 +35,11 @@ curl -sSf -X PATCH "https://api.nevia.cloud/v1/computers/$ID" \
 echo "→ shipping code"
 # Each deploy unpacks into a new release dir and flips the ~/santa symlink; old releases stay for rollback.
 REL="releases/$(date +%Y%m%d-%H%M%S)"
-tar czf - --exclude='__pycache__' app requirements.txt server \
+# Ship the committed HEAD only, so teammates' uncommitted edits in this shared folder never go out.
+if [ -n "$(git status --porcelain -- app requirements.txt server)" ]; then
+  echo "  note: uncommitted changes under app/, server/ or requirements.txt are NOT shipped (HEAD $(git rev-parse --short HEAD))"
+fi
+git archive --format=tar.gz HEAD app requirements.txt server \
   | nevia exec "$NAME" -i -- sh -c "mkdir -p \"\$HOME/$REL\" && tar xzf - -C \"\$HOME/$REL\" && ln -sfn \"\$HOME/$REL\" \"\$HOME/santa\""
 
 echo "→ starting"
