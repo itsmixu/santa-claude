@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import secrets
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -7,8 +8,9 @@ from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 
-from . import db
+from . import auth, db, fixprompt
 from .redact import SecretLeak
 from .scan import USERNAME_RE, ScanError, scan_user
 
@@ -18,6 +20,8 @@ MAX_ACTIVE_SCANS = 12  # threads; the heavy clone+gitleaks part is further limit
 QUEUE_CAP = 40
 
 app = FastAPI(title="Santa Claude's Naughty List")
+app.add_middleware(SessionMiddleware, secret_key=auth.session_secret(), session_cookie="santa_session",
+                   max_age=3600, same_site="lax", https_only=not auth.MOCK)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 _pool = ThreadPoolExecutor(max_workers=MAX_ACTIVE_SCANS, thread_name_prefix="scan")
@@ -40,7 +44,8 @@ async def startup() -> None:
 
 
 def render(request: Request, name: str, **ctx) -> HTMLResponse:
-    return templates.TemplateResponse(request, name, {"counters": db.counters(), **ctx})
+    return templates.TemplateResponse(request, name, {"counters": db.counters(), "owner_enabled": auth.ENABLED,
+                                                      "signed_in": request.session.get("login"), **ctx})
 
 
 def run_scan(username: str) -> None:
@@ -113,6 +118,54 @@ def verdict_page(request: Request, username: str):
     if s["status"] == "error":
         return render(request, "error.html", scan=s)
     return render(request, "verdict.html", scan=s, r=s["result"])
+
+
+@app.get("/u/{username}/owner", response_class=HTMLResponse)
+def owner_view(request: Request, username: str):
+    """Exact finding locations and the fix prompt, only for the signed-in owner of this username."""
+    if not auth.ENABLED:
+        return RedirectResponse(f"/u/{username.lower()}", status_code=303)
+    login = request.session.get("login")
+    if not login:
+        return RedirectResponse(f"/auth/github/login?user={username.lower()}", status_code=303)
+    s = db.get_scan(username)
+    if login != username.lower():
+        return render(request, "owner_denied.html", username=username.lower(), login=login)
+    if not s or s["status"] != "done":
+        return RedirectResponse(f"/u/{username.lower()}", status_code=303)
+    findings = fixprompt.group(username.lower(), db.private_findings(username))
+    prompt = fixprompt.build_prompt(username.lower(), findings, (s["result"] or {}).get("repos"))
+    return render(request, "owner.html", scan=s, findings=findings, prompt=prompt)
+
+
+@app.get("/auth/github/login")
+def github_login(request: Request, user: str = ""):
+    if not auth.ENABLED or not USERNAME_RE.match(user):
+        return RedirectResponse("/", status_code=303)
+    state = secrets.token_urlsafe(24)
+    request.session["oauth_state"], request.session["oauth_next"] = state, user.lower()
+    if auth.MOCK:
+        as_login = request.query_params.get("as", user)
+        return RedirectResponse(f"/auth/github/callback?code=mock:{as_login}&state={state}", status_code=303)
+    return RedirectResponse(auth.authorize_url(state), status_code=303)
+
+
+@app.get("/auth/github/callback")
+async def github_callback(request: Request, code: str = "", state: str = ""):
+    expected, user = request.session.pop("oauth_state", None), request.session.pop("oauth_next", "")
+    if not auth.ENABLED or not code or not expected or not secrets.compare_digest(state, expected):
+        return RedirectResponse("/", status_code=303)
+    login = await asyncio.to_thread(auth.login_for_code, code)
+    if not login:
+        return RedirectResponse("/?error=GitHub+sign-in+didn't+work.+Try+again.", status_code=303)
+    request.session["login"] = login.lower()
+    return RedirectResponse(f"/u/{user}/owner" if USERNAME_RE.match(user) else "/", status_code=303)
+
+
+@app.post("/auth/logout")
+def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse("/", status_code=303)
 
 
 @app.get("/leaderboard", response_class=HTMLResponse)

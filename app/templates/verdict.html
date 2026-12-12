@@ -48,5 +48,9 @@
   <nav class="actions"><a href="#verdict" data-go="verdict">Back to the letter</a><a href="/">Check someone else</a></nav>
 </aside>
 
+{% if owner_enabled %}
+<p class="owner-cta" data-anchor="owner-cta"><a class="owner-signin" href="/u/{{ scan.username }}/owner">This is me, show me the details</a>
+  <span class="owner-cta-note">Sign in with GitHub to see exact locations and a fix prompt. Only @{{ scan.username }} can open it.</span></p>
+{% endif %}
 <p class="next"><a href="/">Check someone else</a> · <a href="/leaderboard">See the leaderboard</a></p>
 {% endblock %}

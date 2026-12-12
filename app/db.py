@@ -146,3 +146,11 @@ def forget(username: str) -> int:
         n = c.execute("DELETE FROM scans WHERE username=?", (username.lower(),)).rowcount
         c.execute("DELETE FROM findings_private WHERE username=?", (username.lower(),))
         return n
+
+
+def private_findings(username: str) -> list[dict]:
+    """Exact locations, owner-only. Callers must have checked the signed-in login."""
+    with connect() as c:
+        return [dict(r) for r in c.execute(
+            "SELECT repo, rule, file, line, commit_sha, COALESCE(kind, 'exposed') AS kind FROM findings_private "
+            "WHERE username=? ORDER BY repo, file, line", (username.lower(),))]

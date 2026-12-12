@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Your file, @{{ scan.username }} · Santa Claude{% endblock %}
+{% block body_class %}page-owner{% endblock %}
+{% block content %}
+<section id="owner-report" class="owner-report" data-anchor="owner-report">
+  <h1>Your file, @{{ scan.username }}</h1>
+  <p class="owner-note">Only you can see this page. It shows where Santa found things, never the values.</p>
+  {% if findings|selectattr("kind", "ne", "ignored")|list %}
+  <p class="rotate-first" role="note"><strong>Rotate first.</strong> A key that was in a public repo is burned, even after you delete it.
+    Revoke it at the provider and issue a new one, then store the new one in 1Password.</p>
+  {% endif %}
+  <ul class="owner-findings">
+    {% for f in findings %}
+    <li class="owner-finding kind-{{ f.kind }}">
+      <p class="finding-what"><span class="finding-kind">{{ f.kind }}</span> <code class="finding-rule">{{ f.rule }}</code>
+        → <code class="finding-env">{{ f.env }}</code></p>
+      <p class="finding-where"><code>{{ f.repo }}/{{ f.file }}</code></p>
+      <ul class="finding-sightings">
+        {% for s in f.sightings[:5] %}<li><a href="{{ s.url }}" rel="noopener">line {{ s.line }}{% if s.commit %} @ {{ s.commit }}{% endif %}</a></li>{% endfor %}
+      </ul>
+      {% if f.rotate and f.kind != "ignored" %}<p class="finding-rotate"><a href="{{ f.rotate }}" rel="noopener">Rotate this key</a></p>{% endif %}
+    </li>
+    {% else %}
+    <li class="owner-finding none">No secrets found. Santa only has slop notes for you.</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section id="fix-prompt" class="fix-prompt" data-anchor="fix-prompt">
+  <h2>Hand this to your coding agent</h2>
+  <p>It lists locations and types only. Your agent will move each key into a 1Password Environment and run your app with <code>op run</code>.</p>
+  <textarea class="fix-prompt-text" readonly rows="18" spellcheck="false">{{ prompt }}</textarea>
+  <button type="button" class="copy-prompt" data-copy=".fix-prompt-text"
+    onclick="navigator.clipboard.writeText(document.querySelector('.fix-prompt-text').value).then(()=>{this.textContent='Copied'})">Copy prompt</button>
+</section>
+
+<form class="sign-out" method="post" action="/auth/logout"><button type="submit">Sign out</button></form>
+<p class="next"><a href="/u/{{ scan.username }}">Back to the verdict</a></p>
+{% endblock %}

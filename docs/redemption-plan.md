@@ -1,5 +1,7 @@
 # Plan: "Get off the list"
 
+> **Superseded.** Miko chose a simpler flow: sign in with a no-scope GitHub OAuth app, then an owner-only report with exact locations and a copy-paste fix prompt. No GitHub App, no pull requests. See "Redemption" in `docs/decisions.md`. `app/redeem.py` stays only as a source of variable names.
+
 Owner: Bob. Status: **draft, waiting for Miko's greenlight.** Nothing here touches production until then.
 
 ## Flow
