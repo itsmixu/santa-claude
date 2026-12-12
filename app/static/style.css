@@ -314,3 +314,10 @@ body.page-index .board-nav { display: none; }
 @keyframes page-in { from { opacity: 0; transform: perspective(900px) rotateY(-28deg) translateY(24px); transform-origin: left center; } }
 .world-panel.is-kept { opacity: 1; visibility: visible; transition: none; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+/* verdict book fills the frame: pages capped to the view, letter type at sign size */
+.world-panel .verdict { font-size: 22px; max-height: 640px; }
+.world-panel .roomboard { max-height: 640px; overflow: hidden; }
+.world-panel .verdict .share-text { display: none; }
+.world-panel .landing .scene-nav { font-size: 22px; }
+.world-panel .landing .secrets-counter { font-size: 18px; }

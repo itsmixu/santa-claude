@@ -416,7 +416,7 @@ export const ledger = {
       group: g, overlay, anchors,
       shots: {
         waiting: { pos: [-4.7, 4.5, 1.9], look: [-5.6, 3.05, -1.3] },
-        verdict: { pos: [0.55, 5.85, 1.6], look: [0.55, 3.68, -3.23], minAspect: 1.5, dock: { pos: [1.4, 6.3, 0.6], look: [1.1, 4.7, -3.8] } }, // square-on to the letter, leaderboard beside it
+        verdict: { pos: [0.55, 4.97, 0.48], look: [0.55, 3.38, -3.08], minAspect: 1.7, dock: { pos: [1.4, 6.3, 0.6], look: [1.1, 4.7, -3.8] } }, // square-on to the letter, leaderboard beside it
         card: { pos: [2.46, 3.98, 3.12], look: [3.55, 3.35, -0.72] }, // pulled back: the card holds the share block
         leaderboard: { pos: [0, 6.7, 3.6], look: [0, 6.25, -7.4] },
         owner: { pos: [-6.0, 3.0, 3.2], look: [-7.2, 1.9, -3.4] }, // the open drawer: backdrop for the owner's file
