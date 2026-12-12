@@ -72,6 +72,9 @@ SAMPLE_VALUES = (
 PLACEHOLDER = re.compile(r"(?i)example|xxxx|your[_-]?|dummy|fake|sample|placeholder|changeme|redacted|insert|replace_?me|<.+>")
 # Rules that match "anything key-shaped"; real but vague, so they count less.
 VAGUE_RULES = {"generic-api-key", "jwt", "curl-auth-header", "curl-auth-user"}
+# Private keys here are usually throwaway TLS/benchmark keys.
+SCRATCH_PATH = re.compile(r"(?i)(^|/)(bench|benchmarks?|grpcbench|tmp|temp|scratch|testdata|test-?data|playground|sandbox|"
+                          r"certs?/(dev|test|local)|localhost)(/|$)|(^|/)[^/]*bench[^/]*/")
 
 
 def classify(finding: dict) -> str:
@@ -83,7 +86,11 @@ def classify(finding: dict) -> str:
         return "ignored"
     if PLACEHOLDER.search(value) or len(set(value)) < 6:
         return "ignored"
-    return "suspicious" if finding.get("RuleID") in VAGUE_RULES else "exposed"
+    if finding.get("RuleID") in VAGUE_RULES:
+        return "suspicious"
+    if finding.get("RuleID") == "private-key" and SCRATCH_PATH.search(finding.get("File", "")):
+        return "suspicious"
+    return "exposed"
 
 
 class ScanError(Exception):

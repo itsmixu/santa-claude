@@ -32,6 +32,10 @@ def test_real_looking_keys_count():
     assert scan.classify(f("github-pat", "src/app.py", "ghp_" + rand(36))) == "exposed"
     assert scan.classify(f("slack-bot-token", "bot.py", "xoxb-" + rand(30))) == "exposed"
     assert scan.classify(f("generic-api-key", "src/app.py", rand(40))) == "suspicious"
+    pem = "-----BEGIN PRIVATE KEY-----" + rand(64)
+    assert scan.classify(f("private-key", "grpcbench/key.pem", pem)) == "suspicious"
+    assert scan.classify(f("private-key", "tmp/x/key.pem", pem)) == "suspicious"
+    assert scan.classify(f("private-key", "deploy/prod.pem", pem)) == "exposed"
 
 
 def test_fixture_repo_end_to_end(tmp_path):
