@@ -24,8 +24,9 @@ class Evidence(BaseModel):
 class Verdict(BaseModel):
     verdict: Literal["naughty", "nice"]
     score: int = Field(description="0 = angelic, 100 = a whole coal mine.")
-    headline: str = Field(description="One punchy line, max 12 words.")
-    letter: str = Field(description="The letter from Santa Claude, 90-160 words.")
+    headline: str = Field(description="One punchy line, max 10 words.")
+    letter: str = Field(description="The letter from Santa Claude: 60-90 words, at most two short paragraphs, "
+                                    "then the sign-off line.")
     evidence: list[Evidence] = Field(description="2 to 5 items.")
 
 
@@ -45,6 +46,9 @@ of planning docs (PLAN.md, IMPLEMENTATION_SUMMARY.md), dead files (main_old.py),
 
 Scoring: start from 40. Each exposed secret pushes hard toward naughty; suspicious ones only a little. Clean history, meaningful \
 commit messages and quiet code pull toward nice. Few signals means mostly nice. score >= 50 is naughty.
+
+Length: the letter is 60-90 words in at most two short paragraphs, then the sign-off. Longer letters \
+get cut off mid-thought, so be brief and quote one or two specific things.
 
 Voice: warm, witty, North-Pole roast. Specific, never cruel, no insults about the person, only their \
 code. Sign the letter "Santa Claude". Evidence quotes must be copied character-for-character from \
@@ -114,7 +118,44 @@ def _judge_stub(payload: dict) -> dict:
                        "evidence": evidence})
 
 
+LETTER_MAX_WORDS = 100
+HEADLINE_MAX_WORDS = 10
+SIGNOFF = re.compile(r"(?im)^\s*(?:warmly|love|yours|cheers|ho ho ho|merry|with|kind regards|best|—|-)[^\n]*\n?(?:[^\n]*santa claude[^\n]*)?\s*$|^\s*[-—]?\s*santa claude\s*$")
+
+
+def cap_words(text: str, limit: int) -> str:
+    """Cut to at most `limit` words, ending at the last full sentence that fits (never inside a quote)."""
+    words = text.split()
+    if len(words) <= limit:
+        return text.strip()
+    cut = " ".join(words[:limit])
+    ends = [m.end() for m in re.finditer(r"[.!?][\"”’)]*(?=\s+[A-Z“\"(]|$)", cut)
+            if cut[: m.start()].count('"') % 2 == 0 and cut[: m.start()].count("“") == cut[: m.start()].count("”")]
+    if ends and ends[-1] > len(cut) // 3:
+        return cut[: ends[-1]]
+    return cut.rstrip(",;: ") + "…"
+
+
+def cap_letter(letter: str) -> str:
+    """Two paragraphs max, ~100 words, keep Santa's sign-off."""
+    m = SIGNOFF.search(letter)
+    body, sign = (letter[: m.start()], letter[m.start():].strip()) if m else (letter, "")
+    paras = [p.strip() for p in re.split(r"\n\s*\n", body.strip()) if p.strip()]
+    greeting = paras.pop(0) if paras and len(paras[0].split()) <= 4 and paras[0].rstrip().endswith(",") else ""
+    kept, budget = [], LETTER_MAX_WORDS
+    for p in paras[:2]:
+        if budget <= 8:
+            break
+        p = cap_words(p, budget)
+        kept.append(p)
+        budget -= len(p.split())
+    out = "\n\n".join(([greeting] if greeting else []) + kept)
+    return out + ("\n\n" + (sign if "santa claude" in sign.lower() else "Santa Claude"))
+
+
 def _normalise(v: dict) -> dict:
+    v["letter"] = cap_letter(v["letter"])
+    v["headline"] = cap_words(v["headline"], HEADLINE_MAX_WORDS).rstrip("…")
     v["score"] = max(0, min(100, int(v["score"])))
     v["verdict"] = "naughty" if v["score"] >= 50 else "nice"
     return v

@@ -9,7 +9,9 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
 import httpx
@@ -17,8 +19,11 @@ import httpx
 from . import judge
 from .redact import GITLEAKS, SecretLeak, Vault, clean_obj
 
-MAX_REPOS = 3
-MAX_REPO_KB = 50_000
+MAX_REPOS = int(os.environ.get("SANTA_MAX_REPOS", "10"))
+MAX_REPO_KB = 50_000          # per repo, from GitHub's size field
+TOTAL_REPO_KB = 150_000       # across the repos one scan clones
+HEAVY_BUDGET_S = 25           # wall time for clone + gitleaks + slop; repos not done by then are skipped
+CLONE_WORKERS = 4
 CLONE_DEPTH = 30
 USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
 
@@ -119,23 +124,32 @@ def fetch_profile_and_repos(username: str) -> tuple[dict, list[dict]]:
             raise ScanError("GitHub is rate-limiting Santa. Try again in a minute.")
         r.raise_for_status()
         profile = r.json()
-        r = gh.get(f"/users/{username}/repos", params={"sort": "pushed", "per_page": 30, "type": "owner"})
+        r = gh.get(f"/users/{username}/repos", params={"sort": "pushed", "per_page": 100, "type": "owner"})
         r.raise_for_status()
-    repos = [x for x in r.json() if not x.get("fork") and not x.get("archived") and x.get("size", 0) <= MAX_REPO_KB
-             and x.get("size", 0) > 0]
-    return profile, repos[:MAX_REPOS]
+    picked, total_kb = [], 0
+    for x in r.json():
+        size = x.get("size", 0)
+        if x.get("fork") or x.get("archived") or not 0 < size <= MAX_REPO_KB:
+            continue
+        if total_kb + size > TOTAL_REPO_KB:
+            continue
+        picked.append(x)
+        total_kb += size
+        if len(picked) >= MAX_REPOS:
+            break
+    return profile, picked
 
 
-def clone(repo: dict, dest: Path) -> bool:
+def clone(repo: dict, dest: Path, timeout: float = 120) -> bool:
     proc = run(["git", "clone", "--quiet", "--depth", str(CLONE_DEPTH), "--single-branch",
-                repo["clone_url"], str(dest)], timeout=120)
+                repo["clone_url"], str(dest)], timeout=max(1, timeout))
     return proc.returncode == 0
 
 
-def gitleaks_repo(path: Path) -> list[dict]:
+def gitleaks_repo(path: Path, timeout: float = 180) -> list[dict]:
     """Findings with the secret value kept separately; the caller moves values into the Vault."""
     proc = run([GITLEAKS, "git", "--no-banner", "--log-level", "error", "--report-format", "json",
-                "--report-path", "-", "--exit-code", "0", str(path)], timeout=180)
+                "--report-path", "-", "--exit-code", "0", str(path)], timeout=max(1, timeout))
     try:
         return json.loads(proc.stdout or "[]")
     except json.JSONDecodeError:
@@ -226,21 +240,37 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
         repo_stats, private_findings = [], []
         on_stage("Waiting for a free elf")
         with HEAVY_SLOTS, tempfile.TemporaryDirectory(prefix="santa-") as tmp:
-            for repo in repos:
-                on_stage(f"Reading {repo['name']}")
+            on_stage(f"Reading {len(repos)} repos")
+            deadline = time.monotonic() + HEAVY_BUDGET_S
+
+            def inspect(repo: dict):
                 dest = Path(tmp) / repo["name"]
-                if not clone(repo, dest):
+                try:
+                    if not clone(repo, dest, deadline - time.monotonic()):
+                        return None
+                    leaks = gitleaks_repo(dest, deadline - time.monotonic())
+                    if time.monotonic() > deadline:
+                        return None
+                    return repo, leaks, slop_signals(dest, repo["name"])
+                except subprocess.TimeoutExpired:
+                    return None
+
+            with ThreadPoolExecutor(CLONE_WORKERS) as pool:
+                futures = [pool.submit(inspect, r) for r in repos]
+                wait(futures, timeout=HEAVY_BUDGET_S + 2)
+            results = {f.result()[0]["name"]: f.result() for f in futures if f.done() and f.result()}
+            for repo in repos:  # keep most-recent-first order
+                if repo["name"] not in results:
                     continue
-                on_stage(f"Checking {repo['name']} for secrets")
-                for f in gitleaks_repo(dest):
+                _, leaks, stats = results[repo["name"]]
+                for f in leaks:
                     # Ignored findings are still redacted; they just don't count against anyone.
                     vault.add(f.get("Secret", ""))
                     vault.add(f.get("Match", ""))
                     private_findings.append({"repo": repo["name"], "rule": f.get("RuleID", "unknown"),
                                              "file": f.get("File", ""), "line": f.get("StartLine", 0),
                                              "commit": f.get("Commit", ""), "kind": classify(f)})
-                on_stage(f"Sniffing {repo['name']} for slop")
-                repo_stats.append(slop_signals(dest, repo["name"]))
+                repo_stats.append(stats)
         if not repo_stats:
             raise ScanError("Santa couldn't open any of your repos.")
 
@@ -253,7 +283,9 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
         excerpts = pick_excerpts(repo_stats)
         evidence_pool = {
             "user": {"login": profile.get("login"), "name": profile.get("name"), "bio": profile.get("bio")},
-            "repos": [{k: v for k, v in s.items() if not k.startswith("_")} for s in repo_stats],
+            "repos": [{**{k: v for k, v in s.items() if not k.startswith("_")},
+                       "planning_docs": s["planning_docs"][:5], "dead_files": s["dead_files"][:5]}
+                      for s in repo_stats],
             "secrets": {
                 "total": secrets_found,
                 "by_type": dict(by_kind["exposed"]),
@@ -262,7 +294,7 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
                 "ignored_test_or_example": sum(by_kind["ignored"].values()),
             },
             "excerpts": excerpts,
-            "commit_messages": [m for s in repo_stats for m in s["_commit_subjects"][:12]],
+            "commit_messages": [m for s in repo_stats for m in s["_commit_subjects"][:4]][:30],
         }
         on_stage("Keeping secrets away from Santa")
         payload = clean_obj(vault, evidence_pool)
@@ -281,6 +313,7 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
             "repos": payload["repos"],
             "secrets": payload["secrets"],
             "repo_names": [s["repo"] for s in repo_stats],
+            "repos_total": len(repos),
         })
         return {
             "display_name": profile.get("name") or profile.get("login") or username,
@@ -297,7 +330,9 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
 
 
 def pick_excerpts(repo_stats: list[dict], limit: int = 8) -> list[dict]:
-    samples = [x for s in repo_stats for x in s["_narrating_samples"]]
+    # Round-robin across repos so ten repos don't mean ten times the prompt.
+    per_repo = [s["_narrating_samples"] for s in repo_stats]
+    samples = [lst[i] for i in range(max((len(x) for x in per_repo), default=0)) for lst in per_repo if i < len(lst)]
     # Spread picks across files so one chatty file doesn't fill the letter.
     seen, picked = set(), []
     for x in samples:
