@@ -187,6 +187,7 @@ export function createWorld({ host, options = {} }) {
   function shotOf(s) {
     const sh = opt.docked && shots[s].dock ? shots[s].dock : shots[s]; const out = { pos: v(sh.pos), look: v(sh.look) };
     if (opt.docked && s !== "landing" && !shots[s].dock) { const back = out.pos.clone().sub(out.look); out.pos.add(back.multiplyScalar(0.35)); }
+    else if (!opt.docked && sh.minAspect && camera.aspect < sh.minAspect) { const back = out.pos.clone().sub(out.look); out.pos.add(back.multiplyScalar(sh.minAspect / camera.aspect - 1)); } // narrow windows: pull back to keep the width
     return out;
   }
   function buildPath(fromPos, fromLook, to) {

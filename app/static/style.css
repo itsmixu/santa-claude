@@ -224,9 +224,9 @@ html.has-world .site-footer { position: fixed; left: 12px; bottom: 12px; z-index
 html.has-world .page-verdict .verdict-header, html.has-world body.page-verdict .verdict-header { padding-right: 190px; } /* reserved for GIFT / COAL */
 .stamp-decal { position: absolute; right: -6px; top: -4px; z-index: 2; pointer-events: none; font: 700 56px/1 var(--stencil); color: var(--stamp);
   border: 6px solid var(--stamp); padding: 4px 16px 2px; transform: rotate(-9deg); mix-blend-mode: multiply; opacity: .9;
-  animation: thunk .18s cubic-bezier(.2, 1.6, .4, 1) both; }
+  animation: thunk .34s cubic-bezier(.3, .7, .4, 1) both; }
 .stamp-decal.nice { color: var(--nice); border-color: var(--nice); }
-@keyframes thunk { from { scale: 1.7; opacity: 0; } }
+@keyframes thunk { 0% { scale: 2.4; opacity: 0; filter: blur(3px); } 55% { scale: .94; opacity: 1; filter: none; } 100% { scale: 1; } }
 
 /* ───────── phones ───────── */
 @media (max-width: 700px) {
@@ -253,3 +253,19 @@ html.has-world .page-verdict .verdict-header, html.has-world body.page-verdict .
   html.has-world.world-backdrop .next, html.has-world.world-backdrop .sign-out { justify-self: center; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* room leaderboard: an index card beside the letter (3D desktop), or the letter's last section */
+.roomboard { margin-top: 26px; background: var(--card); padding: 18px 20px 16px; box-shadow: 0 2px 0 #d8cca8, 0 10px 24px #0005;
+  background-image: linear-gradient(var(--stamp) 0 0); background-size: 100% 2px; background-position: 0 52px; background-repeat: no-repeat; }
+.roomboard h2 { font: 400 24px/1.1 var(--type); margin: 0; }
+.rb-sub { font-size: 13px; color: var(--carbon); margin: 12px 0 8px; }
+.roomboard ol { list-style: none; margin: 0 0 10px; padding: 0; }
+.rb-row { display: grid; grid-template-columns: 2.2em 1fr auto 2.4em; gap: 6px; align-items: baseline; padding: 4px 6px; font-size: 15px; border-bottom: 1px solid #7fa3c455; }
+.rb-row.is-me { background: #b08d5740; outline: 2px solid var(--ink); font-weight: 700; }
+.rb-rank { color: var(--carbon); } .rb-score { text-align: right; font-weight: 700; }
+.rb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.rb-verdict { font: 700 12px var(--stencil); letter-spacing: .06em; text-transform: uppercase; }
+.rb-naughty { color: var(--stamp); } .rb-nice { color: var(--nice); }
+.rb-gap { text-align: center; color: var(--carbon); }
+.rb-all { font-size: 14px; }
+.world-panel .roomboard { margin-top: 0; }

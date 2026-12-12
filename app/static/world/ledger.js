@@ -408,6 +408,7 @@ export const ledger = {
       waiting: { pos: [TW.x, TW.y + 1.8, TW.z - 0.5], rot: [PAPER_TILT, 0, 0], width: PAPER.width, px: PAPER.px, states: ["waiting"], dynamic: true },
       verdict: { pos: [0.55 + 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 640, states: ["verdict"], dynamic: true },
       evidence: { pos: [0.55 - 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 640, states: ["verdict"], dynamic: true }, // left page
+      roomboard: { pos: [4.6, 0, 0], rot: [-0.42, -0.12, 0], width: 1.6, px: 360, states: ["verdict"], dynamic: true }, // leaning on the desk right of the book
       card: { pos: [3.55, DESK_Y + 1.32, -0.72], rot: [-0.12, -0.22, 0], width: 2.0, px: 520, states: ["card"] },
       leaderboard: { pos: [0, 5.5, -7.22], rot: [0, 0, 0], width: 13, px: 1240, states: ["leaderboard"] },
     };
@@ -416,7 +417,7 @@ export const ledger = {
       group: g, overlay, anchors,
       shots: {
         waiting: { pos: [-4.7, 4.5, 1.9], look: [-5.6, 3.05, -1.3] },
-        verdict: { pos: [0.55, 5.75, 3.0], look: [0.55, 3.45, -2.6], dock: { pos: [1.4, 6.3, 0.6], look: [1.1, 4.7, -3.8] } }, // both pages; phones watch the stamp land
+        verdict: { pos: [3.0, 5.92, 1.77], look: [3.0, 3.68, -3.23], minAspect: 1.3, dock: { pos: [1.4, 6.3, 0.6], look: [1.1, 4.7, -3.8] } }, // square-on to the letter, leaderboard beside it
         card: { pos: [2.85, 3.25, 1.75], look: [3.55, 2.85, -0.72] },
         leaderboard: { pos: [0, 5.9, 3.4], look: [0, 5.5, -7.4] },
         owner: { pos: [-6.0, 3.0, 3.2], look: [-7.2, 1.9, -3.4] }, // the open drawer: backdrop for the owner's file
@@ -437,6 +438,12 @@ export const ledger = {
           v3.set(0.55 + 1.55, DESK_Y, -2.35).addScaledVector(up, 0.15 + h / 2).add(new THREE.Vector3(0, 0, 0.12).applyEuler(e3.set(-0.42, 0, 0)));
           obj.position.copy(v3); obj.quaternion.setFromEuler(e3.set(-0.42, 0, 0));
           tws.verdictH = h;
+        } else if (name === "roomboard") {
+          // top-aligned with the letter, standing on the desk past the book's right edge
+          const h = Math.min(hWorld, 4.1), top = 0.15 + Math.max(h, tws.verdictH ?? h);
+          up.set(0, Math.cos(-0.42), Math.sin(-0.42));
+          v3.set(4.6, DESK_Y, -2.35).addScaledVector(up, top - h / 2).add(new THREE.Vector3(0, 0, 0.12).applyEuler(e3.set(-0.42, 0, 0)));
+          obj.position.copy(v3); obj.quaternion.setFromEuler(e3.set(-0.42, -0.12, 0));
         } else if (name === "evidence") {
           // top-aligned with the letter on the left-hand page
           const h = Math.min(hWorld, 4.1), top = 0.15 + Math.max(h, tws.verdictH ?? h);
@@ -454,8 +461,7 @@ export const ledger = {
         } else if (evt === "return") { tws.cxT = startCx; }
         else if (evt === "reset") { tws.cxT = tws.cx = startCx; tws.h = 0.5; }
         else if (evt === "state") { bailOverlay.visible = data === "waiting"; if (data !== "verdict" && stampAnim) { stampAnim = null; stamp.position.copy(STAMP_HOME); stamp.rotation.set(0, 0, 0); g.add(stamp); } }
-        else if (evt === "arrive" && data === "verdict") stampAnim = { t: 0, fired: false };
-        else if (evt === "stampSkip") stampAnim = null; // phones: the mark animates on its own
+        else if (evt === "stampRun") stampAnim = { t: 0, fired: false }; // not used by the site: the mark animates on its own
         else if (evt === "stampAt") tws.stampAt = data; // letter px from its top-left: where the mark will land
         else if (evt === "target") deskSet.visible = data !== "leaderboard";
       },

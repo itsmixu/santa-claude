@@ -98,12 +98,6 @@ setInterval(async () => {
 }, 10000);
 
 // ── verdict: GIFT or COAL goes in the header's reserved top-right corner, where nothing else sits
-function stampSpot() {
-  const letter = $(".verdict"), header = letter?.querySelector(".verdict-header"); if (!header) return null;
-  let x = 0, y = 0;
-  for (let n = header; n && n !== letter; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
-  return { x: x + header.offsetWidth - 90, y: y + 40 - letter.scrollTop };
-}
 function stampDecal() {
   if (page !== "verdict") return;
   const header = $(".verdict .verdict-header"); if (!header) return;
@@ -115,13 +109,33 @@ function stampDecal() {
   letter.classList.remove("shake"); void letter.offsetWidth; letter.classList.add("shake");
 }
 
-// Desktop 3D: the evidence goes on the book's left page so the letter and its links fit on the right one.
-function splitEvidence() {
-  const ev = $(".verdict .evidence"); if (!ev || docked()) return;
-  const sheet = Object.assign(document.createElement("section"), { className: "evidence-sheet" });
-  sheet.dataset.anchor = "evidence"; sheet.append(ev);
-  $(".verdict").after(sheet);
+// ── verdict: the room's leaderboard beside the letter (inside it on phones and in flat mode), kept live
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function boardRow(e, me) {
+  return `<li class="rb-row${me ? " is-me" : ""}"><span class="rb-rank">${e.rank}</span><a class="rb-name" href="/u/${encodeURIComponent(e.username)}">@${esc(e.username)}</a>`
+    + `<span class="rb-verdict rb-${e.verdict === "naughty" ? "naughty" : "nice"}">${e.verdict === "naughty" ? "Naughty" : "Nice"}</span><span class="rb-score">${e.score}</span></li>`;
 }
+async function fillBoard() {
+  const box = document.querySelector(".roomboard"), user = box?.dataset.user; if (!box) return;
+  try {
+    const d = await (await fetch(`/api/leaderboard?limit=8&user=${encodeURIComponent(user)}`, { cache: "no-store" })).json();
+    const rows = (d.entries || []).map(e => boardRow(e, e.username === user));
+    if (d.me && !(d.entries || []).some(e => e.username === user)) rows.push(`<li class="rb-gap">…</li>`, boardRow(d.me, true));
+    box.querySelector("ol").innerHTML = rows.join("");
+    box.querySelector(".rb-sub").textContent = d.me ? `You are #${d.me.rank} of ${d.totals?.judged ?? "?"} · naughtiest first` : "Naughtiest first";
+    updateCounters(d.counters);
+  } catch { /* keep the last rows */ }
+}
+function roomBoard() {
+  const letter = $(".verdict"); if (!letter) return;
+  const user = letter.querySelector(".handle")?.textContent.trim().replace(/^@/, ""); if (!user) return; // not location: a swap pushes the URL afterwards
+  const box = Object.assign(document.createElement("aside"), { className: "roomboard",
+    innerHTML: `<h2>Leaderboard</h2><p class="rb-sub">Naughtiest first</p><ol></ol><a class="rb-all" href="/leaderboard">View the full leaderboard</a>` });
+  box.dataset.user = user;
+  if (world && !docked()) { box.dataset.anchor = "roomboard"; letter.after(box); } else letter.append(box);
+  fillBoard();
+}
+setInterval(() => { if (page === "verdict" && !document.hidden) fillBoard(); }, 10000);
 
 // Inline handlers don't survive a swap reliably, so the copy button is bound here.
 function bindCopy() {
@@ -141,7 +155,7 @@ function setupPage() {
   if (!world) return;
   const cta = $("[data-anchor=owner-cta]"), letter = $(".verdict");
   if (cta && letter) { delete cta.dataset.anchor; letter.append(cta); }
-  if (page === "verdict") splitEvidence();
+  if (page === "verdict") roomBoard();
   const paper = $(".waiting"); // grab it now: CSS3D detaches it from the document until its first render
   if (!BACKDROP) document.querySelectorAll("[data-anchor]").forEach(el => { if (el.dataset.anchor !== "counter" && !(page === "index" && el.dataset.anchor === "leaderboard")) world.attach(el, el.dataset.anchor); });
   root.classList.toggle("world-backdrop", BACKDROP);
@@ -222,12 +236,10 @@ async function boot() {
   world.onArrive = s => {
     T.arrive = performance.now();
     if (s === "verdict") {
-      if (docked()) { world.emit("stampSkip"); setTimeout(stampDecal, 250); } // the 3D stamp would land off the sheet
-      else { const at = stampSpot(); if (at) world.emit("stampAt", at); }
+      setTimeout(stampDecal, 350); // the mark thumps onto the page; no 3D stamp
     }
     if (s === "waiting") typer?.start();
   };
-  world.onEvent = e => { if (e === "stamp") { T.hit = performance.now(); stampDecal(); } };
   addEventListener("resize", () => world.setOptions({ docked: docked() }));
   document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); world.goTo(a.dataset.go); } });
   startNavigation();
@@ -264,7 +276,7 @@ addEventListener("pointerdown", unlock, { once: true });
 addEventListener("keydown", unlock, { once: true });
 
 readPage();
-if (flat) { root.classList.add("flat"); bindCopy(); loader?.fail(); }
+if (flat) { root.classList.add("flat"); bindCopy(); if (page === "verdict") roomBoard(); loader?.fail(); }
 else {
   loader?.stage(0.8);
   try { await boot(); loader?.stage(0.9); await revealWhenRendered(); } catch (err) { goFlat(err); }
