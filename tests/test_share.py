@@ -39,3 +39,8 @@ def test_card_cache_follows_rescan(tmp_path, monkeypatch):
     p1 = card.cached_card(scan, 0)
     p2 = card.cached_card({**scan, "finished_at": 200}, 0)
     assert p1 != p2 and p2.exists() and not p1.exists()
+
+
+def test_score_out_of_ten():
+    from app.db import score10
+    assert [score10(s) for s in (92, 5, 0, 100, None)] == ["9.2", "0.5", "0.0", "10.0", "0.0"]

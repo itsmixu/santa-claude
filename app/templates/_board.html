@@ -6,7 +6,7 @@
       <h3>Naughtiest</h3>
       <ol>
         {% for row in board.naughty if row.verdict == "naughty" %}
-        <li><a href="/u/{{ row.username }}">@{{ row.username }}</a> <span class="score">{{ row.score }}</span></li>
+        <li><a href="/u/{{ row.username }}">@{{ row.username }}</a> <span class="score">{{ row.score10 }}</span></li>
         {% else %}<li class="empty">Nobody yet.</li>{% endfor %}
       </ol>
     </div>
@@ -14,7 +14,7 @@
       <h3>Nicest</h3>
       <ol>
         {% for row in board.nice if row.verdict == "nice" %}
-        <li><a href="/u/{{ row.username }}">@{{ row.username }}</a> <span class="score">{{ row.score }}</span></li>
+        <li><a href="/u/{{ row.username }}">@{{ row.username }}</a> <span class="score">{{ row.score10 }}</span></li>
         {% else %}<li class="empty">Nobody yet.</li>{% endfor %}
       </ol>
     </div>

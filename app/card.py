@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from .db import score10
 from .redact import Vault, clean_obj
 
 FONTS = Path(__file__).resolve().parent / "fonts"
@@ -29,7 +30,7 @@ BRASS = "#B08D57"
 WOOD = "#2A2018"
 MANILA = "#E8D9B0"
 
-CARD_VERSION = 5  # bump when the layout changes so cached PNGs are redrawn
+CARD_VERSION = 6  # bump when the layout changes so cached PNGs are redrawn
 CACHE_DIR = Path(os.environ.get("SANTA_CARDS", Path(os.environ.get("SANTA_DB", "data/santa.db")).parent / "cards"))
 
 
@@ -178,7 +179,7 @@ def render(scan: dict, secrets_seen: int = 0) -> bytes:
     score_x = col_x + text_w(d, word, vf) + 28
     sf = font(STENCIL, 54)
     d.text((score_x + 2, av_y + 146), "NAUGHTINESS", font=font(BODY_BOLD, 18), fill=CARBON)
-    d.text((score_x, av_y + 168), f"{p['score']}/100", font=sf, fill=INK)
+    d.text((score_x, av_y + 168), f"{score10(p['score'])}/10", font=sf, fill=INK)
 
     # Headline: wraps to two lines, shrinking before it would ever overflow.
     if p["headline"]:

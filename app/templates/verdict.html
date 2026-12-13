@@ -24,7 +24,7 @@
     <div>
       <p class="verdict-name">{{ scan.display_name }} <span class="handle">@{{ scan.username }}</span></p>
       <h1 class="verdict-word">{{ "NAUGHTY" if scan.verdict == "naughty" else "NICE" }}</h1>
-      <p class="score">Naughtiness {{ scan.score }}/100{% if r.secrets.total %} · <span class="secrets-exposed">{{ r.secrets.total }} exposed secret{{ "s" if r.secrets.total != 1 }}</span>{% endif %}</p>
+      <p class="score">Naughtiness {{ scan.score|s10 }}/10{% if r.secrets.total %} · <span class="secrets-exposed">{{ r.secrets.total }} exposed secret{{ "s" if r.secrets.total != 1 }}</span>{% endif %}</p>
       <p class="headline">{{ r.headline }}</p>
     </div>
   </header>
@@ -52,9 +52,9 @@
   <h2>Leaderboard</h2>
   <p class="rb-sub">{% if ranked.me %}You are #{{ ranked.me.rank }} of {{ ranked.totals.judged }}{% else %}Naughtiest first{% endif %}</p>
   <ol>
-    {% for e in ranked.entries %}<li class="rb-row{% if e.username == scan.username %} is-me{% endif %}"><span class="rb-rank">{{ e.rank }}</span><a class="rb-name" href="/u/{{ e.username }}">@{{ e.username }}</a><span class="rb-verdict rb-{{ e.verdict }}">{{ "Naughty" if e.verdict == "naughty" else "Nice" }}</span><span class="rb-score">{{ e.score }}</span></li>
+    {% for e in ranked.entries %}<li class="rb-row{% if e.username == scan.username %} is-me{% endif %}"><span class="rb-rank">{{ e.rank }}</span><a class="rb-name" href="/u/{{ e.username }}">@{{ e.username }}</a><span class="rb-verdict rb-{{ e.verdict }}">{{ "Naughty" if e.verdict == "naughty" else "Nice" }}</span><span class="rb-score">{{ e.score10 }}</span></li>
     {% endfor %}
-    {% if ranked.me and not (ranked.entries|selectattr("username", "eq", scan.username)|list) %}<li class="rb-gap">…</li><li class="rb-row is-me"><span class="rb-rank">{{ ranked.me.rank }}</span><a class="rb-name" href="/u/{{ ranked.me.username }}">@{{ ranked.me.username }}</a><span class="rb-verdict rb-{{ ranked.me.verdict }}">{{ "Naughty" if ranked.me.verdict == "naughty" else "Nice" }}</span><span class="rb-score">{{ ranked.me.score }}</span></li>{% endif %}
+    {% if ranked.me and not (ranked.entries|selectattr("username", "eq", scan.username)|list) %}<li class="rb-gap">…</li><li class="rb-row is-me"><span class="rb-rank">{{ ranked.me.rank }}</span><a class="rb-name" href="/u/{{ ranked.me.username }}">@{{ ranked.me.username }}</a><span class="rb-verdict rb-{{ ranked.me.verdict }}">{{ "Naughty" if ranked.me.verdict == "naughty" else "Nice" }}</span><span class="rb-score">{{ ranked.me.score10 }}</span></li>{% endif %}
   </ol>
   <a class="rb-all" href="/leaderboard">Full leaderboard</a>
 </aside>

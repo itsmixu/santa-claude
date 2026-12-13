@@ -91,6 +91,11 @@ def set_error(username: str, message: str) -> None:
         )
 
 
+def score10(score) -> str:
+    """Display form of the stored 0-100 score: one decimal out of 10."""
+    return f"{(score or 0) / 10:.1f}"
+
+
 def save_result(username: str, *, display_name: str, avatar_url: str, verdict: str, score: int,
                 result: dict, secrets_found: int, secrets_kept: int, repos_scanned: int,
                 private_findings: list[dict]) -> None:
@@ -129,6 +134,7 @@ def leaderboard(limit: int = 15) -> dict:
     from .demo import is_demo
     for r in rows:
         r["demo"] = is_demo(r["username"])
+        r["score10"] = score10(r["score"])
     naughty = sorted(rows, key=lambda r: -r["score"])[:limit]
     nice = sorted(rows, key=lambda r: r["score"])[:limit]
     return {"naughty": naughty, "nice": nice, "total": len(rows)}
@@ -183,6 +189,8 @@ def ranked(limit: int, user: str | None = None) -> dict:
     for i, r in enumerate(rows, 1):
         r["rank"] = i
         r["demo"] = is_demo(r["username"])
+        r["score10"] = score10(r["score"])
     if me:
         me["demo"] = is_demo(me["username"])
+        me["score10"] = score10(me["score"])
     return {"entries": rows, "totals": totals, "me": me}

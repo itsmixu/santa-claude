@@ -26,6 +26,7 @@ app.add_middleware(SessionMiddleware, secret_key=auth.session_secret(), session_
                    max_age=3600, same_site="lax", https_only=not auth.MOCK)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
+templates.env.filters["s10"] = db.score10
 _pool = ThreadPoolExecutor(max_workers=MAX_ACTIVE_SCANS, thread_name_prefix="scan")
 _tasks: set[asyncio.Task] = set()
 # One thread for card rendering so image work never competes with more than one scan slot.
@@ -121,6 +122,7 @@ def scan_json(username: str):
         "avatar_url": s["avatar_url"],
         "verdict": s["verdict"],
         "score": s["score"],
+        "score10": db.score10(s["score"]) if s["score"] is not None else None,
         "secrets_found": s["secrets_found"],
         "repos_scanned": s["repos_scanned"],
         "result": s["result"],
