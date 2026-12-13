@@ -16,8 +16,8 @@
     return new File([blob], box.dataset.shareFilename || "santa-claude.png", { type: "image/png" });
   };
 
+  // the Share button is always there: without a native sheet it opens the post text with a Copy button
   const revealNative = () => {
-    if (!navigator.share) return;
     document.querySelectorAll('.share [data-share-action="native"][hidden]').forEach((b) => { b.hidden = false; });
   };
   revealNative();
@@ -30,6 +30,18 @@
     if (!box) return;
     const text = box.querySelector(".share-text")?.value || box.dataset.shareUrl;
     const action = btn.dataset.shareAction;
+    const openText = (force) => {
+      const open = box.classList.toggle("is-open", force);
+      const ta = box.querySelector(".share-text");
+      if (ta && !box.querySelector(".share-copy")) ta.insertAdjacentHTML("afterend", '<button type="button" class="share-copy" data-share-action="copy-text">Copy</button>');
+      if (open && ta) { ta.focus({ preventScroll: true }); ta.select(); }
+    };
+    if (action === "copy-text") {
+      const ok = await copy(text); btn.textContent = ok ? "Copied" : "Select and copy";
+      clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+      return;
+    }
+    if (action === "native" && !navigator.share) return openText();
     if (action === "copy-link") say(box, (await copy(box.dataset.shareUrl)) ? "Link copied." : "Copy failed.");
     if (action === "native") {
       try {
@@ -38,7 +50,7 @@
           ? { files: [file], text } : { text, url: box.dataset.shareUrl };
         await navigator.share(data);
       } catch (err) {
-        if (err && err.name !== "AbortError") say(box, "Sharing didn't work here. Use the buttons beside it.");
+        if (err && err.name !== "AbortError") openText(true);
       }
     }
   });

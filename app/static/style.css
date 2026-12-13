@@ -300,7 +300,6 @@ body.page-index .board-nav { display: none; }
 /* verdict book fills the frame: pages capped to the view, letter type at sign size */
 .world-panel .verdict { font-size: 22px; max-height: 640px; }
 .world-panel .roomboard { max-height: 640px; overflow: hidden; }
-.world-panel .verdict .share-text { display: none; }
 .world-panel .landing .scene-nav { font-size: 22px; }
 .world-panel .landing .secrets-counter { font-size: 18px; }
 
@@ -356,7 +355,6 @@ html.has-world body.page-verdict .world-panel .verdict-header .verdict-word { pa
 .share-buttons .share-x { background: #fff8ec; color: #8b4a22; border-color: #8b4a22; box-shadow: 0 3px 0 #5a2d1266; }
 .share-buttons .share-letter { background: #2c6e57; color: #f4fbf6; border-color: #f4fbf6; box-shadow: 0 0 0 2px #2c6e57, 0 3px 0 2px #17402f; }
 .share-buttons a, .share-buttons button { white-space: nowrap; }
-html.has-world .verdict .share-text, html.has-world .verdict .share-text-label { display: none; }
 
 /* phones: the verdict is one scrolling column of paper over the scene */
 @media (max-width: 700px) {
@@ -375,3 +373,12 @@ html.has-world .verdict .share-text, html.has-world .verdict .share-text-label {
 /* no "You are #N" line: the rows start under the heading rule */
 .roomboard h2 + ol { margin-top: 14px; }
 .world-panel .roomboard h2 + ol { margin-top: 24px; }
+
+/* post text: hidden until Share is clicked where there's no native share sheet */
+.share { position: relative; }
+.share:not(.is-open) .share-text, .share:not(.is-open) .share-copy, .share-text-label { display: none; }
+.share .share-text { padding-right: 78px; }
+.share .share-copy { position: absolute; top: 8px; right: 8px; font: 600 13px var(--ui); padding: 4px 12px; border-radius: 999px; background: #2c6e57; color: #f4fbf6; border: 2px solid #f4fbf6; box-shadow: 0 0 0 2px #2c6e57; }
+.share.is-open .share-native { filter: brightness(.9); }
+.world-panel .verdict .share-text { min-height: 0; height: 80px; margin-bottom: 4px; resize: none; font-size: 11.5px; line-height: 1.35; padding: 5px 64px 5px 7px; }
+.world-panel .verdict .share .share-copy { top: 6px; right: 6px; font-size: 11px; padding: 2px 9px; }
