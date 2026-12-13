@@ -7,6 +7,7 @@ os.environ.setdefault("GITLEAKS_BIN", str(Path(__file__).resolve().parent.parent
 
 def make_client(tmp_path, monkeypatch, **env):
     monkeypatch.setenv("SANTA_DB", str(tmp_path / "t.db"))
+    monkeypatch.setenv("LLM_PROVIDER", "stub")
     for k in ("GITHUB_OAUTH_CLIENT_ID", "GITHUB_OAUTH_CLIENT_SECRET", "SESSION_SECRET", "GITHUB_OAUTH_MOCK"):
         monkeypatch.delenv(k, raising=False)
     for k, v in env.items():

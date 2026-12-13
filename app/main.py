@@ -12,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, card, db, demo, fixprompt, share
+from . import auth, card, db, demo, fixprompt, judge, share
 from .redact import SecretLeak
 from .scan import USERNAME_RE, ScanError, scan_user, user_exists
 
@@ -41,6 +41,7 @@ def start_scan(username: str) -> None:
 
 @app.on_event("startup")
 async def startup() -> None:
+    judge.check_config()
     db.init()
     # Scans in flight when the server last stopped would otherwise sit on "pending" forever.
     for username in db.pending_usernames():

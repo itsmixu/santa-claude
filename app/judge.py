@@ -1,6 +1,7 @@
 """Santa Claude's verdict. Gets only redacted, counted evidence; never secret values.
 
-LLM_PROVIDER=anthropic (default, ANTHROPIC_API_KEY) or xai (XAI_API_KEY).
+LLM_PROVIDER=anthropic (default, ANTHROPIC_API_KEY), xai (XAI_API_KEY) or stub (offline).
+LLM_MODEL overrides the provider's default model.
 """
 import json
 import os
@@ -10,8 +11,26 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, Field
 
-ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-opus-5-5")
-XAI_MODEL = os.environ.get("XAI_MODEL", "grok-4.7")
+DEFAULT_MODELS = {"anthropic": "claude-opus-5-5", "xai": "grok-4.7", "stub": "rules"}
+KEY_VARS = {"anthropic": "ANTHROPIC_API_KEY", "xai": "XAI_API_KEY", "stub": None}
+XAI_URL = "https://api.x.ai/v1/responses"
+
+
+def provider() -> str:
+    return os.environ.get("LLM_PROVIDER", "anthropic").strip().lower() or "anthropic"
+
+
+def model() -> str:
+    return os.environ.get("LLM_MODEL", "").strip() or DEFAULT_MODELS.get(provider(), "")
+
+
+def check_config() -> None:
+    """Fail at startup, not on the first scan. Names variables only, never values."""
+    p = provider()
+    if p not in KEY_VARS:
+        raise RuntimeError(f"LLM_PROVIDER={p!r} is not one of: {', '.join(KEY_VARS)}.")
+    if KEY_VARS[p] and not os.environ.get(KEY_VARS[p]):
+        raise RuntimeError(f"LLM_PROVIDER={p} needs {KEY_VARS[p]}, which is not set. Add it to the 1Password Environment.")
 
 
 class Evidence(BaseModel):
@@ -61,20 +80,24 @@ def _prompt(payload: dict) -> str:
 
 
 def judge(payload: dict) -> dict:
-    provider = os.environ.get("LLM_PROVIDER", "anthropic")
-    if provider == "xai":
-        return _judge_xai(payload)
-    if provider == "stub":
-        return _judge_stub(payload)
-    return _judge_anthropic(payload)
+    """Returns the normalised verdict plus `judged_by` {provider, model}."""
+    p, m = provider(), model()
+    if p == "xai":
+        v, used = _judge_xai(payload, m)
+    elif p == "stub":
+        v, used = _judge_stub(payload), m
+    else:
+        v, used = _judge_anthropic(payload, m)
+    v["judged_by"] = {"provider": p, "model": used}
+    return v
 
 
-def _judge_anthropic(payload: dict) -> dict:
+def _judge_anthropic(payload: dict, model_id: str) -> tuple[dict, str]:
     import anthropic
 
     client = anthropic.Anthropic(max_retries=6)
     resp = client.beta.messages.parse(
-        model=ANTHROPIC_MODEL,
+        model=model_id,
         max_tokens=4000,
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
@@ -85,23 +108,39 @@ def _judge_anthropic(payload: dict) -> dict:
     )
     if resp.stop_reason == "refusal" or resp.parsed_output is None:
         raise RuntimeError("Santa Claude declined to write this letter.")
-    return _normalise(resp.parsed_output.model_dump())
+    return _normalise(resp.parsed_output.model_dump()), resp.model  # differs from model_id after a fallback
 
 
-def _judge_xai(payload: dict) -> dict:
-    schema = Verdict.model_json_schema()
-    r = httpx.post(
-        "https://api.x.ai/v1/chat/completions",
-        headers={"Authorization": f"Bearer {os.environ['XAI_API_KEY']}"},
-        json={
-            "model": XAI_MODEL,
-            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": _prompt(payload)}],
-            "response_format": {"type": "json_schema", "json_schema": {"name": "verdict", "schema": schema}},
-        },
-        timeout=120,
-    )
-    r.raise_for_status()
-    return _normalise(Verdict.model_validate_json(r.json()["choices"][0]["message"]["content"]).model_dump())
+def _judge_xai(payload: dict, model_id: str) -> tuple[dict, str]:
+    """xAI Responses API with a strict JSON schema (docs.x.ai, structured outputs)."""
+    body = {
+        "model": model_id,
+        "input": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": _prompt(payload)}],
+        "text": {"format": {"type": "json_schema", "name": "verdict", "schema": Verdict.model_json_schema(),
+                            "strict": True}},
+        "store": False,
+    }
+    headers = {"Authorization": f"Bearer {os.environ['XAI_API_KEY']}"}
+    for attempt in range(3):
+        try:
+            r = httpx.post(XAI_URL, headers=headers, json=body, timeout=120)
+        except httpx.TransportError:
+            if attempt == 2:
+                raise
+            continue
+        if r.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+            continue
+        # Never surface the response body: it can echo the request.
+        if r.status_code != 200:
+            raise RuntimeError(f"xAI returned HTTP {r.status_code}.")
+        break
+    data = r.json()
+    text = data.get("output_text") or "".join(
+        c.get("text", "") for item in data.get("output", []) if item.get("type") == "message"
+        for c in item.get("content", []) if c.get("type") == "output_text")
+    if not text:
+        raise RuntimeError("Grok returned no letter.")
+    return _normalise(Verdict.model_validate_json(text).model_dump()), data.get("model") or model_id
 
 
 def _judge_stub(payload: dict) -> dict:

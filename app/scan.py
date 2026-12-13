@@ -332,6 +332,7 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
             "headline": verdict["headline"],
             "letter": verdict["letter"],
             "evidence": verdict["evidence"],
+            "judged_by": verdict.get("judged_by"),
             "repos": payload["repos"],
             "secrets": payload["secrets"],
             "repo_names": [s["repo"] for s in repo_stats],
