@@ -51,7 +51,8 @@ async def startup() -> None:
 
 def render(request: Request, name: str, **ctx) -> HTMLResponse:
     return templates.TemplateResponse(request, name, {"counters": db.counters(), "owner_enabled": auth.ENABLED,
-                                                      "signed_in": request.session.get("login"), **ctx})
+                                                      "signed_in": request.session.get("login"), "public_url": auth.PUBLIC_URL,
+                                                      **ctx})
 
 
 def run_scan(username: str) -> None:
@@ -74,7 +75,7 @@ async def scan_job(username: str) -> None:
     await asyncio.get_running_loop().run_in_executor(_pool, run_scan, username)
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def index(request: Request, error: str | None = None, busy: bool = False):
     return render(request, "index.html", error=error, busy=busy, board=db.leaderboard(5))
 
@@ -214,6 +215,12 @@ def api_leaderboard(limit: int = 10, user: str = ""):
     """entries: rank 1 = naughtiest. me: the given user's row and rank even outside the top `limit`."""
     data = db.ranked(max(1, min(limit, 100)), user if USERNAME_RE.match(user) else None)
     return {**data, "counters": db.counters(), **db.leaderboard()}
+
+
+@app.get("/og/landing.jpg")
+def og_landing():
+    return FileResponse(HERE / "og" / "landing.jpg", media_type="image/jpeg",
+                        headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/demo/avatar.png")

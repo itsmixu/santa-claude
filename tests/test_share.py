@@ -52,6 +52,16 @@ def test_post_text_is_first_person_and_short():
          "result": {"headline": "Tidy commits, one chatty Step 1 comment here", "secrets": {"total": 0}}}
     t = share.share_info(s, None)["text"]
     assert t.startswith('Santa Claude put my GitHub on the NICE list: 2.4/10 naughty. "Tidy commits')
-    assert t.endswith("Are you naughty or nice? Find out: https://verycoolproject.com/u/jinglebell-dev") and len(t) <= 280
+    assert t.endswith("Are you naughty or nice? Find out: https://verycoolproject.com") and len(t) <= 280
     d = share.share_info({**s, "username": "live-demo", "verdict": "naughty", "score": 92}, None)["text"]
     assert d.startswith("Santa Claude put @live-demo's GitHub on the NAUGHTY list: 9.2/10.")
+
+
+def test_landing_has_link_preview(tmp_path, monkeypatch):
+    from tests.test_owner import make_client
+    c = make_client(tmp_path, monkeypatch)
+    html = c.get("/").text
+    assert 'og:image" content="https://verycoolproject.com/og/landing.jpg"' in html and "summary_large_image" in html
+    assert c.head("/").status_code == 200
+    r = c.get("/og/landing.jpg")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"

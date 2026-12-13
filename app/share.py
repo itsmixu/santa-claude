@@ -11,7 +11,7 @@ def share_info(scan: dict, viewer: str | None) -> dict:
     r = scan.get("result") or {}
     word = "NAUGHTY" if scan.get("verdict") == "naughty" else "NICE"
     score, headline = scan.get("score") or 0, (r.get("headline") or "").strip().rstrip(".")
-    url = f"{PUBLIC_URL}/u/{user}"
+    url = f"{PUBLIC_URL}/u/{user}"  # this page (og:url); the post itself links the landing so friends check themselves
     # The sharer is normally the developer, so the post speaks as them; live-demo isn't anyone's GitHub.
     whose = f"@{user}'s" if demo.is_demo(user) else "my"
     grade = f"{score10(score)}/10" + (" naughty" if word == "NICE" else "")
@@ -22,9 +22,10 @@ def share_info(scan: dict, viewer: str | None) -> dict:
     from .card import CARD_VERSION
     v = f"{int(scan.get('finished_at') or 0)}{CARD_VERSION}"
     return {
-        "text": f"{post} {url}",
+        "text": f"{post} {PUBLIC_URL}",
         "url": url,
-        "x_url": "https://x.com/intent/post?" + urlencode({"text": post, "url": url}),
+        "share_url": PUBLIC_URL,
+        "x_url": "https://x.com/intent/post?" + urlencode({"text": post, "url": PUBLIC_URL}),
         "image_path": f"/u/{user}/card.png?v={v}",
         "image_url": f"{PUBLIC_URL}/u/{user}/card.png?v={v}",
         "title": f"@{user} is on the {word} list · Santa Claude",

@@ -33,7 +33,7 @@
     {% for para in r.letter.split("\n") if para.strip() %}<p>{{ para }}</p>{% endfor %}
   </section>
 
-  <div id="card" class="share" data-share-url="{{ share.url }}" data-share-image="{{ share.image_path }}" data-share-filename="{{ share.filename }}">
+  <div id="card" class="share" data-share-url="{{ share.share_url }}" data-share-image="{{ share.image_path }}" data-share-filename="{{ share.filename }}">
     <textarea id="share-text" class="share-text" readonly rows="3" aria-label="Post text">{{ share.text }}</textarea>
     <div class="share-buttons">
       <button type="button" class="share-native" data-share-action="native" hidden>Share on Social Media</button>
@@ -43,7 +43,7 @@
     <p class="share-status" role="status" aria-live="polite"></p>
   </div>
 
-  <nav class="actions">{% if owner_enabled %}<a class="owner-signin" href="/u/{{ scan.username }}/owner">Sign in to see your full report</a>{% endif %}<a href="/">Check yours</a></nav>
+  <nav class="actions">{% if owner_enabled %}<a class="owner-signin" href="/u/{{ scan.username }}/owner">Sign in to see your full report</a>{% endif %}<a href="/">Check again</a></nav>
   {% include "_counter.html" %}
 </article>
 

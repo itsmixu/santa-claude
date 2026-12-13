@@ -1,4 +1,21 @@
 {% extends "base.html" %}
+{% block head %}
+  {% set og_desc = "Santa Claude checks your public GitHub repos for leaked secrets and code slop. Are you naughty or nice?" %}
+  <meta name="description" content="{{ og_desc }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Santa Claude's Naughty List">
+  <meta property="og:title" content="Santa Claude's Naughty List: is your GitHub naughty or nice?">
+  <meta property="og:description" content="{{ og_desc }}">
+  <meta property="og:url" content="{{ public_url }}/">
+  <meta property="og:image" content="{{ public_url }}/og/landing.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Santa Claude's Naughty List sign in a snowy workshop">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Santa Claude's Naughty List: is your GitHub naughty or nice?">
+  <meta name="twitter:description" content="{{ og_desc }}">
+  <meta name="twitter:image" content="{{ public_url }}/og/landing.jpg">
+{% endblock %}
 {% block body_class %}page-index{% endblock %}
 {% block content %}
 <section class="landing" data-anchor="landing-form">
