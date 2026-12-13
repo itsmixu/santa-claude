@@ -170,7 +170,7 @@ function swapIn(doc) {
   const main = doc.querySelector("main"), cls = doc.body?.className ?? "";
   if (!main || !/page-\w+/.test(cls)) throw new Error("unexpected markup");
   window.scanPoll?.stop();
-  world.detachAll();
+  world.detachAll(["landing-form"]); // the sign keeps its content (and the typed name) while the camera leaves
   $("main").replaceWith(document.adoptNode(main));
   document.body.className = cls;
   document.title = doc.title;
@@ -179,7 +179,20 @@ function swapIn(doc) {
   scrollTo(0, 0);
   world.goTo(STATE);
 }
-async function navigate(url, { method = "GET", body = null, mode = "push", fallback } = {}) {
+// The landing sign shows scan problems itself: the camera only leaves once the scan is accepted.
+const GH_USER = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
+function showSignError(msg, user) {
+  const sign = $(".landing"), form = sign?.querySelector(".scan-form"); if (!form) return;
+  let p = sign.querySelector(".form-error");
+  if (!p) { p = Object.assign(document.createElement("p"), { className: "form-error" }); p.setAttribute("role", "alert"); form.after(p); }
+  p.textContent = msg;
+  sign.querySelector(".form-busy")?.remove();
+  const input = form.querySelector("input[name=username]");
+  if (input) { if (user != null) input.value = user; input.focus(); input.select(); }
+}
+const docMessage = doc => doc.querySelector(".form-error, .form-busy, [role=alert]")?.textContent.trim() || "Something went wrong. Try again in a moment.";
+
+async function navigate(url, { method = "GET", body = null, mode = "push", fallback, accept } = {}) {
   const seq = ++navSeq;
   const bail = fallback || (() => location.assign(url));
   try {
@@ -189,6 +202,13 @@ async function navigate(url, { method = "GET", body = null, mode = "push", fallb
     if (!(res.headers.get("content-type") || "").includes("text/html")) return bail();
     const doc = new DOMParser().parseFromString(await res.text(), "text/html");
     if (seq !== navSeq) return; // a newer navigation won
+    if (accept) { const ok = accept(doc); if (ok !== true) return showSignError(ok); }
+    if (/\bpage-error\b/.test(doc.body?.className ?? "") && page !== "index") {
+      // a scan that failed part-way: back to the sign with the message, never an error page in the book
+      const msg = docMessage(doc), user = doc.querySelector("input[name=username]")?.value ?? "";
+      await navigate("/", { mode: mode === "none" ? "push" : mode });
+      return showSignError(msg, user);
+    }
     swapIn(doc);
     const href = final.pathname + final.search + final.hash;
     if (mode === "push") history.pushState({ nav: 1 }, "", href); else history.replaceState({ nav: 1 }, "", href);
@@ -219,7 +239,21 @@ function startNavigation() {
     const form = e.target;
     if (e.defaultPrevented || !form.matches("form[action='/scan']")) return;
     e.preventDefault();
-    navigate(form.action, { method: "POST", body: new URLSearchParams(new FormData(form)), fallback: () => form.submit() });
+    const input = form.querySelector("input[name=username]"), name = (input?.value ?? "").trim().replace(/^@/, "");
+    if (!name) return showSignError("Type a GitHub username.");
+    if (!GH_USER.test(name)) return showSignError(`"${name.slice(0, 40)}" isn't a valid GitHub username.`);
+    if (input) input.value = name;
+    const btn = form.querySelector("button"); if (btn) btn.disabled = true;
+    // POST /scan with Accept: json answers {ok, url} or {ok: false, error} (422 unknown/invalid user, 503 busy)
+    fetch(form.action, { method: "POST", body: new URLSearchParams(new FormData(form)), credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(async res => {
+        const j = await res.json().catch(() => null);
+        if (!j) throw new Error("not json");
+        if (j.ok && j.url) return navigate(j.url);
+        showSignError(j.error || "Something went wrong. Try again in a moment.");
+      })
+      .catch(() => form.submit())
+      .finally(() => { if (btn) btn.disabled = false; });
   });
   addEventListener("popstate", () => navigate(location.href, { mode: "none" }));
 }

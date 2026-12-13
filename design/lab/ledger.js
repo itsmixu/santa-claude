@@ -207,7 +207,7 @@ export const ledger = {
       for (let i = 0; i < 9; i++) b.add(new THREE.DodecahedronGeometry(0.16 + R() * 0.06, 0), M.coal, 1.6 + (R() - 0.5) * 0.5, 0.88 + R() * 0.12, 0.4 + (R() - 0.5) * 0.5, R() * 3, R() * 3, 0);
     });
     const fireWin = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.32), M.fire); fireWin.position.set(7.4, 1.45, -5.06); g.add(fireWin);
-    const fire = new THREE.PointLight(0xff8a2a, 18, 9, 1.6); fire.position.set(7.4, 1.6, -4.6); g.add(fire);
+    const fire = new THREE.PointLight(0xff8a2a, 26, 11, 1.6); fire.position.set(7.4, 1.6, -4.6); g.add(fire);
 
     // ── coat rack with Santa's hat (he is out)
     b.at(-7.9, 0, 6.4, 0, 0, 0, () => {
@@ -271,12 +271,13 @@ export const ledger = {
       b.box(6.4, 0.1, 0.3, M.woodDark, 0, 0.05, 0.25, 0.42, 0, 0);   // stand lip
       b.box(6.3, 4.3, 0.1, M.woodDark, 0, 2.15, -0.2);               // stand back
     }))(ds);
+    const pageMat = new THREE.MeshBasicMaterial({ color: 0xeadcb4 }); // pages stay bright in the dark room
     const BOOK = new THREE.Group(); deskSet.add(BOOK);
     const leftHalf = new THREE.Group(), rightHalf = new THREE.Group(); BOOK.add(leftHalf, rightHalf);
     for (const [half, sx] of [[leftHalf, -1], [rightHalf, 1]]) {
       const hb = builder();
       hb.box(3.125, 4.3, 0.12, M.oxblood, sx * 1.5625, 2.15, -0.1);   // board
-      hb.box(3.0, 4.15, 0.16, M.paper, sx * 1.55, 2.15, 0.0, 0, -sx * 0.05, 0); // page block bowing from the spine
+      hb.box(3.0, 4.15, 0.16, pageMat, sx * 1.55, 2.15, 0.0, 0, -sx * 0.05, 0); // page block bowing from the spine
       for (const y of [0.15, 4.15]) hb.box(0.3, 0.3, 0.16, M.brass, sx * 3.05, y, -0.06); // corner guards
       if (sx < 0) hb.box(0.06, 1.2, 0.01, M.red, -0.05, 0.2, 0.11);   // ribbon bookmark
       hb.flush(half);
@@ -304,27 +305,12 @@ export const ledger = {
     }))(ds);
     ds.flush(deskSet);
     const lampBulb = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.0, 8), M.bulb); lampBulb.rotation.z = Math.PI / 2; lampBulb.position.set(-4.2 + Math.sin(0.3) * 0.45, DESK_Y + 1.45, -3.0 + Math.cos(0.3) * 0.45); deskSet.add(lampBulb);
-    const lamp = new THREE.PointLight(0xffc27a, 26, 10, 1.6); lamp.position.set(-3.6, DESK_Y + 1.2, -2.4); g.add(lamp);
-    // inkwell + quill, stack of files, mug, spike of receipts
-    b.cyl(0.2, 0.24, 0.28, 10, M.glass, -2.6, DESK_Y + 0.14, -0.8); b.cyl(0.18, 0.18, 0.18, 10, M.ink, -2.6, DESK_Y + 0.1, -0.8);
-    b.cyl(0.012, 0.03, 1.0, 5, M.white, -2.55, DESK_Y + 0.62, -0.8, 0.3, 0, -0.35);
-    b.add(new THREE.ConeGeometry(0.08, 0.5, 4), M.white, -2.38, DESK_Y + 0.98, -0.7, 0.3, 0, -0.35, 0.4, 1, 1);
-    for (let i = 0; i < 7; i++) b.box(1.3, 0.05, 1.0, i % 3 ? M.paper : M.carbon, -2.2 + (R() - 0.5) * 0.1, DESK_Y + 0.03 + i * 0.055, -1.9, 0, (R() - 0.5) * 0.2, 0);
-    b.cyl(0.19, 0.17, 0.38, 12, M.white, -1.2, DESK_Y + 0.19, -0.45); b.cyl(0.16, 0.16, 0.02, 12, lam(0x2a160c), -1.2, DESK_Y + 0.37, -0.45);
-    b.add(new THREE.TorusGeometry(0.11, 0.03, 6, 10, Math.PI), M.white, -1.0, DESK_Y + 0.2, -0.45, 0, 0, -Math.PI / 2);
+    const lamp = new THREE.PointLight(0xffc27a, 34, 11, 1.6); lamp.position.set(-3.6, DESK_Y + 1.2, -2.4); g.add(lamp);
+    // receipts spike (everything else stays off the desk so nothing covers the open book)
     b.cyl(0.14, 0.16, 0.06, 10, M.iron, 4.1, DESK_Y + 0.03, -3.0); b.cyl(0.01, 0.01, 0.6, 4, M.chrome, 4.1, DESK_Y + 0.33, -3.0);
     for (let i = 0; i < 6; i++) b.box(0.5, 0.01, 0.35, M.paperW, 4.1, DESK_Y + 0.08 + i * 0.07, -3.0, 0, R() * 3, (R() - 0.5) * 0.15);
-    // in/out trays
-    for (let t = 0; t < 2; t++) { const y = DESK_Y + 0.05 + t * 0.5; b.box(1.5, 0.04, 1.1, M.brass, 3.7, y, -2.0); for (const [x, z] of [[-0.72, -0.52], [0.72, -0.52], [-0.72, 0.52], [0.72, 0.52]]) b.box(0.04, 0.5, 0.04, M.brass, 3.7 + x, y + 0.25, -2.0 + z); for (let i = 0; i < 4; i++) b.box(1.3, 0.03, 0.95, M.paper, 3.7, y + 0.05 + i * 0.04, -2.0, 0, (R() - 0.5) * 0.15, 0); }
     // ink pad
     b.box(0.9, 0.1, 0.6, M.iron, -0.55, DESK_Y + 0.05, -0.15); b.box(0.8, 0.02, 0.5, lam(0x8a1d17), -0.55, DESK_Y + 0.11, -0.15);
-    // card file (card lives here)
-    b.at(3.55, DESK_Y, -0.65, 0, -0.22, 0, () => {
-      b.box(1.7, 0.55, 1.0, M.wood, 0, 0.275, 0);
-      b.box(1.74, 0.05, 1.04, M.brass, 0, 0.56, 0);
-      for (let i = 0; i < 14; i++) b.box(1.55, 0.5 + (i % 4 === 0 ? 0.12 : 0), 0.015, i % 5 ? M.paperW : M.carbon, 0, 0.6, -0.4 + i * 0.05, -0.15 + i * 0.01, 0, 0);
-      b.box(0.3, 0.12, 0.04, M.brass, 0, 0.3, 0.52);
-    });
 
     // ── typist's return + typewriter
     b.at(TW.x, 0, TW.z - 0.1, 0, 0, 0, () => {
@@ -399,15 +385,15 @@ export const ledger = {
 
     // ── wall ledger (leaderboard) frame
     b.box(14.2, 6.9, 0.3, M.woodDark, 0, 5.5, -7.45);
-    b.box(13.6, 6.3, 0.05, M.paper, 0, 5.5, -7.28);
+    b.box(13.6, 6.3, 0.05, lam(0x5e5440), 0, 5.5, -7.28); // dim: the leaderboard page brings its own paper
     b.box(3.6, 0.5, 0.08, M.brass, 0, 8.75, -7.3);
     for (const x of [-5, 5]) b.cyl(0.03, 0.03, 0.6, 4, M.brass, x, 8.9, -7.4);
 
     b.flush(g);
 
     // lights
-    const fill = new THREE.PointLight(0xffd9a0, 38, 26, 1.3); fill.position.set(0, 7.2, 2); g.add(fill);
-    const fill2 = new THREE.PointLight(0xffd9a0, 12, 16, 1.5); fill2.position.set(-4, 6, 2.5); g.add(fill2);
+    const fill = new THREE.PointLight(0xffd9a0, 5, 22, 1.6); fill.position.set(0, 7.2, 2); g.add(fill);
+    const fill2 = new THREE.PointLight(0xffd9a0, 0, 16, 1.5); fill2.position.set(-4, 6, 2.5); g.add(fill2);
 
     // ── behaviour
     const startCx = PAPER.width / 2 - PAPER.padL * (PAPER.width / PAPER.px);
@@ -427,7 +413,7 @@ export const ledger = {
     return {
       group: g, overlay, anchors,
       shots: {
-        waiting: { pos: [-4.7, 4.5, 1.9], look: [-5.6, 3.05, -1.3] },
+        waiting: { pos: [TW.x, 4.5, 1.9], look: [TW.x, 3.05, -1.3] }, // square on to the paper
         verdict: { pos: [0.55, 5.98, 1.91], look: [0.55, 3.7, -3.2], minAspect: 1.6, dock: { pos: [1.4, 6.3, 0.6], look: [1.1, 4.7, -3.8] } }, // square-on to the letter, leaderboard beside it
         card: { pos: [2.46, 3.98, 3.12], look: [3.55, 3.35, -0.72] }, // pulled back: the card holds the share block
         leaderboard: { pos: [0, 6.7, 3.6], look: [0, 6.25, -7.4] },

@@ -149,17 +149,7 @@ button:active, .actions a:active { translate: 2px 2px; box-shadow: 1px 1px 0 var
 .owner-denied button { color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); margin-top: 18px; }
 .owner-denied p + p { margin-top: 12px; }
 
-/* scan status: plain DOM, always visible while a scan runs */
-.scan-status { position: absolute; right: 16px; top: 10px; display: flex; align-items: center; gap: 6px; max-width: 70%;
-  font: 12px/1.3 var(--body); color: var(--carbon); }
 .waiting { position: relative; }
-.scan-step { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.scan-time { color: var(--carbon); font-variant-numeric: tabular-nums; }
-.scan-spinner { flex: none; width: 10px; height: 10px; border: 1.5px solid #5b4b8a44; border-top-color: var(--carbon); border-radius: 50%; animation: spin .8s linear infinite; }
-.scan-status.is-failing { color: var(--stamp); }
-.scan-status.is-failing .scan-spinner { border-color: var(--stamp); animation: none; }
-.scan-status a { color: inherit; font-weight: 700; }
-@keyframes spin { to { rotate: 360deg; } }
 
 /* ───────── 3D mode (html.has-world, set by world/app.js) ───────── */
 /* loading cover (base.html): nothing of the flat page shows until the 3D scene has rendered */
@@ -229,8 +219,6 @@ html.has-world .page-verdict .verdict-header, html.has-world body.page-verdict .
   .scan-form input { font-size: 20px; }
   .verdict-word { font-size: 40px; }
   .board-columns { grid-template-columns: 1fr; gap: 18px; }
-  .scan-status { left: 8px; right: 8px; bottom: auto; top: 84px; max-width: none; font-size: 13px; }
-  html.flat .scan-status, html:not(.has-world) .scan-status { top: auto; bottom: 8px; }
   html.has-world body.page-verdict .verdict-header { padding-right: 0; padding-top: 64px; }
   .stamp-decal { font-size: 40px; border-width: 5px; top: 0; right: 4px; }
   .owner-report, .fix-prompt, .owner-denied { padding: 20px 18px; }

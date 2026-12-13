@@ -12,18 +12,10 @@
     var hooks = (window.scanHooks = window.scanHooks || {});
     var later = function (fn, ms) { timers.push(setTimeout(fn, ms)); };
 
-    var bar = document.createElement("div");
-    bar.className = "scan-status"; bar.setAttribute("role", "status");
-    bar.innerHTML = '<span class="scan-spinner" aria-hidden="true"></span><span class="scan-step"></span><span class="scan-time" aria-hidden="true">0s</span>';
-    el.appendChild(bar); // on the paper, not floating over the scene
-    var step = bar.querySelector(".scan-step"), time = bar.querySelector(".scan-time");
-    var progressEl = el.querySelector(".progress");
-    step.textContent = (progressEl && progressEl.textContent.trim()) || "In the queue…";
-    var clock = setInterval(function () { time.textContent = Math.round((Date.now() - t0) / 1000) + "s"; }, 1000);
-
-    function setStep(text) { bar.classList.remove("is-failing"); step.textContent = text; }
+    var progressEl = el.querySelector(".progress"), lost = false;
+    function setStep(text) { if (progressEl) progressEl.textContent = text; }
     function line(text) { lines.push(text); dispatchEvent(new CustomEvent("scan:line", { detail: text })); }
-    function stop() { done = true; clearInterval(clock); timers.forEach(clearTimeout); bar.remove(); }
+    function stop() { done = true; timers.forEach(clearTimeout); }
 
     function leave() {
       if (done) return;
@@ -44,14 +36,13 @@
         .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (j) {
           if (done) return;
-          fails = 0;
+          fails = 0; lost = false;
           dispatchEvent(new CustomEvent("scan:counters", { detail: j.counters }));
           if (j.state && j.state !== "queued" && j.state !== "running") return finish(first);
           first = false;
           if (j.progress) {
             var p = j.progress.replace(/…$/, "");
             setStep(p + "…");
-            if (progressEl) progressEl.textContent = p + "…";
             if (j.progress !== last) { last = j.progress; line(p); }
           }
           later(tick, 1500);
@@ -59,7 +50,7 @@
         .catch(function () {
           clearTimeout(timer);
           if (done) return;
-          if (++fails >= 4) { bar.classList.add("is-failing"); step.innerHTML = 'Lost touch with the workshop. <a href="">Reload</a>'; }
+          if (++fails >= 4 && !lost) { lost = true; setStep("Lost touch with the workshop. Reload the page."); line("Lost touch with the workshop. Reload the page."); }
           later(tick, 1500);
         });
     }

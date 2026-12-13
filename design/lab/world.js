@@ -30,8 +30,8 @@ export function createWorld({ host, options = {} }) {
 
   // ---- lights
   // dim cool moonlight as the base; warmth comes from windows, lamps and torches
-  const hemi = new THREE.HemisphereLight(0x7d93c4, 0x12161f, 0.5);
-  const moon = new THREE.DirectionalLight(0xaabfff, 0.75); moon.position.set(-120, 200, 140);
+  const hemi = new THREE.HemisphereLight(0x5a6e9e, 0x0a0c12, 0.22);
+  const moon = new THREE.DirectionalLight(0x9fb4f0, 0.32); moon.position.set(-120, 200, 140);
   scene.add(hemi, moon);
   overScene.add(new THREE.HemisphereLight(0xffe2b8, 0x3a2a1d, 1.6));
   { const l = new THREE.DirectionalLight(0xffd9a0, 1.2); l.position.set(-2, 6, 4); overScene.add(l); }
@@ -79,7 +79,7 @@ export function createWorld({ host, options = {} }) {
   // ---- workshop exterior
   const ext = buildExterior(scene);
   const { board, rocks, signCanvas, signTex } = ext, EM = ext.mats;
-  const spill = new THREE.PointLight(0xffb54a, 30, 26, 1.6); spill.position.set(0, 3.5, ROOM.d / 2 + 3); scene.add(spill);
+  const spill = new THREE.PointLight(0xffb54a, 14, 20, 1.6); spill.position.set(0, 3.5, ROOM.d / 2 + 3); scene.add(spill);
   const smokeMat = new THREE.MeshLambertMaterial({ color: 0xb9c3d0, transparent: true, opacity: 0.5, depthWrite: false });
   const smokeGeo = new THREE.IcosahedronGeometry(1, 0);
   const smoke = Array.from({ length: 10 }, (_, i) => { const m = new THREE.Mesh(smokeGeo, smokeMat.clone()); m.userData.k = i / 10; scene.add(m); return m; });
@@ -155,6 +155,8 @@ export function createWorld({ host, options = {} }) {
     for (const e of entries) for (const [name, p] of panels) if (p.el === e.target && p.el.parentNode === p.wrap) p.hWorld = p.el.offsetHeight * (anchors[name]?.width ?? 1) / (anchors[name]?.px ?? 1);
   });
   function attach(el, name) {
+    const old = panels.get(name);
+    if (old) { sizeObs.unobserve(old.el); cssScene.remove(old.obj); old.wrap.remove(); panels.delete(name); }
     const wrap = document.createElement("div"); wrap.className = "world-panel";
     const obj = new CSS3DObject(wrap);
     const p = { el, obj, wrap, home: el.parentNode, next: el.nextSibling, hWorld: 1 };
@@ -162,9 +164,12 @@ export function createWorld({ host, options = {} }) {
     placePanel(name, p);
     return p;
   }
-  function detachAll() { // client-side navigation: the next page brings its own panels
-    for (const [, p] of panels) { sizeObs.unobserve(p.el); cssScene.remove(p.obj); p.wrap.remove(); p.el.remove(); }
-    panels.clear(); dock.replaceChildren(); dock.classList.remove("has-panel");
+  function detachAll(keep = []) { // client-side navigation: the next page brings its own panels; `keep` ones stay in the scene
+    for (const [name, p] of panels) {
+      if (keep.includes(name) && !opt.docked) continue;
+      sizeObs.unobserve(p.el); cssScene.remove(p.obj); p.wrap.remove(); p.el.remove(); panels.delete(name);
+    }
+    dock.replaceChildren(); dock.classList.remove("has-panel");
   }
   function placePanel(name, p) {
     const a = anchors[name];
