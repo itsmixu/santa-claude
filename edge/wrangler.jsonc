@@ -1,0 +1,14 @@
+{
+  // Reverse proxy that puts the Nevia-hosted app on verycoolproject.com. Deployed by the Chief of Staff only.
+  "name": "santa-edge",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "vars": {
+    // Must match the URL of the Nevia computer `santa`.
+    "ORIGIN": "https://01d8264q022y8pdcmd556c0c1x8.live.nevia.cloud"
+  },
+  "routes": [
+    { "pattern": "verycoolproject.com", "custom_domain": true }
+  ]
+}
