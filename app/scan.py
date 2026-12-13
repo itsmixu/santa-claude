@@ -318,8 +318,6 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
             "excerpts": excerpts,
             "commit_messages": [m for s in repo_stats for m in s["_commit_subjects"][:4]][:30],
         }
-        if demo.is_demo(username):
-            evidence_pool["demo_note"] = demo.JUDGE_NOTE
         on_stage("Removing secret values before the AI sees anything")
         payload = clean_obj(vault, evidence_pool)
 

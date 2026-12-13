@@ -20,8 +20,6 @@ def share_info(scan: dict, viewer: str | None) -> dict:
         lead = (f"Santa Claude audited my GitHub and I'm on the NAUGHTY list (naughtiness {score}/100)" if own
                 else f"Santa Claude audited @{user}'s GitHub: NAUGHTY list (naughtiness {score}/100)")
         tail = "Check yours before he checks it twice:"
-    if demo.is_demo(user):
-        lead = f"Live demo: Santa Claude audited a repo we planted with fake keys: {word} list (naughtiness {score}/100)"
     body = f'{lead}: "{headline}".' if headline else f"{lead}."
     post = f"{body} {tail}"
     from .card import CARD_VERSION
