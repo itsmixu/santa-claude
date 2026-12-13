@@ -22,7 +22,7 @@
   <header class="verdict-header">
     {% if scan.avatar_url %}<img class="avatar" src="{{ scan.avatar_url }}" alt="" width="96" height="96">{% endif %}
     <div>
-      <p class="verdict-name">{{ scan.display_name }} <span class="handle">@{{ scan.username }}</span></p>
+      <p class="verdict-name"><span class="handle">@{{ scan.username }}</span></p>
       <h1 class="verdict-word">{{ "NAUGHTY" if scan.verdict == "naughty" else "NICE" }} <span class="score-big">{{ scan.score|s10 }}</span><span class="score-of">/10</span></h1>
       {% if r.secrets.total %}<p class="secrets-exposed">{{ r.secrets.total }} exposed secret{{ "s" if r.secrets.total != 1 }}</p>{% endif %}
       <p class="headline">{{ r.headline }}</p>
@@ -49,7 +49,6 @@
 
 <aside class="roomboard" data-anchor="roomboard" data-user="{{ scan.username }}">
   <h2>Leaderboard</h2>
-  <p class="rb-sub">{% if ranked.me %}You are #{{ ranked.me.rank }} of {{ ranked.totals.judged }}{% else %}Naughtiest first{% endif %}</p>
   <ol>
     {% for e in ranked.entries %}<li class="rb-row{% if e.username == scan.username %} is-me{% endif %}"><span class="rb-rank">{{ e.rank }}</span><a class="rb-name" href="/u/{{ e.username }}">@{{ e.username }}</a><span class="rb-verdict rb-{{ e.verdict }}">{{ "Naughty" if e.verdict == "naughty" else "Nice" }}</span><span class="rb-score">{{ e.score10 }}</span></li>
     {% endfor %}
