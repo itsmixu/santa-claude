@@ -217,6 +217,31 @@ async function navigate(url, { method = "GET", body = null, mode = "push", fallb
     bail();
   }
 }
+// A submit for a name that's already judged still goes via the typewriter: the usual lines on a timer, then the book.
+async function replayOrGo(url, name) {
+  let doc;
+  try {
+    const res = await fetch(url, { credentials: "same-origin", headers: { Accept: "text/html" } });
+    doc = new DOMParser().parseFromString(await res.text(), "text/html");
+  } catch { return navigate(url); }
+  if (!/\bpage-verdict\b/.test(doc.body?.className ?? "")) return navigate(url);
+  const seq = ++navSeq, esc = name.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const fake = new DOMParser().parseFromString(`<title>Checking @${esc}…</title><body class="page-pending"><main><section class="waiting" data-anchor="waiting" data-username="${esc}"><h1>Checking @${esc}</h1><p class="progress" aria-live="polite">In the queue…</p></section></main></body>`, "text/html");
+  window.scanLines = [`File requested: @${name}`];
+  swapIn(fake);
+  history.pushState({ nav: 1 }, "", url);
+  const t0 = performance.now();
+  for (const [ms, l] of [[1300, "Looking up public repos"], [2600, "Downloading repos"], [3900, "Checking for secrets and slop"], [5000, "Judging"]]) {
+    await sleep(Math.max(0, t0 + ms - performance.now()));
+    if (seq !== navSeq) return;
+    dispatchEvent(new CustomEvent("scan:line", { detail: l }));
+  }
+  const hook = window.scanHooks?.beforeLeave;
+  if (hook) await Promise.race([hook(), sleep(2500)]);
+  if (seq !== navSeq) return;
+  swapIn(doc);
+  history.replaceState({ nav: 1 }, "", url);
+}
 function interceptable(a) {
   if (!world || !a || a.target || a.hasAttribute("download") || a.dataset.go) return false;
   const u = new URL(a.href, location.href);
@@ -249,7 +274,7 @@ function startNavigation() {
       .then(async res => {
         const j = await res.json().catch(() => null);
         if (!j) throw new Error("not json");
-        if (j.ok && j.url) return navigate(j.url);
+        if (j.ok && j.url) return replayOrGo(j.url, name);
         showSignError(j.error || "Something went wrong. Try again in a moment.");
       })
       .catch(() => form.submit())
