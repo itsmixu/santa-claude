@@ -396,7 +396,7 @@ export const ledger = {
     const fill2 = new THREE.PointLight(0xffd9a0, 0, 16, 1.5); fill2.position.set(-4, 6, 2.5); g.add(fill2);
 
     // ── behaviour
-    const startCx = PAPER.width / 2 - PAPER.padL * (PAPER.width / PAPER.px);
+    const startCx = 0; // paper centred on the platen
     const tws = { cx: startCx, cxT: startCx, h: 0.5, keyDown: -1, keyT: 0, bellT: 9 };
     let stampAnim = null, fire_ = () => {};
     const v3 = new THREE.Vector3(), q3 = new THREE.Quaternion(), e3 = new THREE.Euler(), up = new THREE.Vector3();
@@ -413,7 +413,7 @@ export const ledger = {
     return {
       group: g, overlay, anchors,
       shots: {
-        waiting: { pos: [TW.x, 4.5, 1.9], look: [TW.x, 3.05, -1.3] }, // square on to the paper
+        waiting: { pos: [-4.45, 4.55, 2.4], look: [-5.6, 2.85, -1.1] }, // three-quarter over the typewriter
         verdict: { pos: [0.55, 5.98, 1.91], look: [0.55, 3.7, -3.2], minAspect: 1.6, dock: { pos: [1.4, 6.3, 0.6], look: [1.1, 4.7, -3.8] } }, // square-on to the letter, leaderboard beside it
         card: { pos: [2.46, 3.98, 3.12], look: [3.55, 3.35, -0.72] }, // pulled back: the card holds the share block
         leaderboard: { pos: [0, 6.7, 3.6], look: [0, 6.25, -7.4] },
