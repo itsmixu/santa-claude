@@ -3,6 +3,8 @@
 Live at **https://verycoolproject.com**. Built at the 1Password x Grok Bot "Santa's Agenthon",
 San Francisco, 12 December 2026.
 
+![The landing page: a snowy night scene with a sign asking Naughty or nice?](docs/landing.png)
+
 Type a GitHub username. An agent reads that person's 10 most recently pushed public repos and
 Santa Claude returns a naughty-or-nice verdict on two charges: exposed secrets and code slop. You
 get a short letter quoting your own code, a GIFT or COAL mark, a shareable card and a place on the
