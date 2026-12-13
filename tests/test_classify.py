@@ -54,3 +54,18 @@ def test_fixture_repo_end_to_end(tmp_path):
     kinds = sorted((x["RuleID"], scan.classify(x)) for x in scan.gitleaks_repo(tmp_path))
     assert ("slack-bot-token", "exposed") in kinds
     assert all(k == "ignored" for r, k in kinds if r != "slack-bot-token")
+
+
+def test_docs_and_dev_tls_keys_are_at_most_suspicious(tmp_path):
+    aws = "AKIA" + rand(16, string.ascii_uppercase + string.digits)
+    for path in ("datasette-files-s3/README.md", "docs.rst", "guide/setup.markdown", "README"):
+        assert scan.classify(f("aws-access-token", path, aws)) == "suspicious", path
+    assert scan.classify(f("aws-access-token", "src/config.py", aws)) == "exposed"
+    pem = "-----BEGIN PRIVATE KEY-----" + rand(64)
+    for path in ("bundle-vs-unbundle/cert/key.pem", "ssl/server.key", "tls/key.pem", "dev/key.pem", "localhost-key.pem"):
+        assert scan.classify(f("private-key", path, pem)) == "suspicious", path
+    (tmp_path / "srv").mkdir()
+    (tmp_path / "srv" / "server.crt").write_text("-----BEGIN CERTIFICATE-----\nabc\n")
+    assert scan.has_cert_beside(tmp_path, "srv/server.key")
+    assert not scan.has_cert_beside(tmp_path, "other/server.key")
+    assert scan.classify({**f("private-key", "srv/server.key", pem), "_cert_beside": True}) == "suspicious"

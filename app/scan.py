@@ -79,7 +79,23 @@ PLACEHOLDER = re.compile(r"(?i)example|xxxx|your[_-]?|dummy|fake|sample|placehol
 VAGUE_RULES = {"generic-api-key", "jwt", "curl-auth-header", "curl-auth-user"}
 # Private keys here are usually throwaway TLS/benchmark keys.
 SCRATCH_PATH = re.compile(r"(?i)(^|/)(bench|benchmarks?|grpcbench|tmp|temp|scratch|testdata|test-?data|playground|sandbox|"
-                          r"certs?/(dev|test|local)|localhost)(/|$)|(^|/)[^/]*bench[^/]*/")
+                          r"certs?|ssl|tls|dev|localhost)(/|$)|(^|/)[^/]*bench[^/]*/|localhost[^/]*$")
+# Docs quote keys as examples far more often than they leak them, so docs can't make anyone naughty.
+DOC_FILE = re.compile(r"(?i)(^|/)readme[^/]*$|\.(md|markdown|mdx|rst|adoc|asciidoc|txt|ipynb)$")
+CERT_FILE = re.compile(r"(?i)\.(crt|cer)$|cert[^/]*\.pem$|\.pem$")
+
+
+def has_cert_beside(repo_dir: Path, key_file: str) -> bool:
+    """A private key next to a certificate is almost always a local dev/self-signed TLS pair."""
+    d = (repo_dir / key_file).parent
+    try:
+        for p in d.iterdir():
+            if p.name != Path(key_file).name and CERT_FILE.search(p.name) and p.stat().st_size < 64_000 \
+                    and "BEGIN CERTIFICATE" in p.read_text(errors="ignore"):
+                return True
+    except OSError:
+        pass
+    return False
 
 
 def classify(finding: dict) -> str:
@@ -93,7 +109,10 @@ def classify(finding: dict) -> str:
         return "ignored"
     if finding.get("RuleID") in VAGUE_RULES:
         return "suspicious"
-    if finding.get("RuleID") == "private-key" and SCRATCH_PATH.search(finding.get("File", "")):
+    if DOC_FILE.search(finding.get("File", "")):
+        return "suspicious"
+    if finding.get("RuleID") == "private-key" and (SCRATCH_PATH.search(finding.get("File", ""))
+                                                   or finding.get("_cert_beside")):
         return "suspicious"
     return "exposed"
 
@@ -271,6 +290,9 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
                     if not clone(repo, dest, deadline - time.monotonic()):
                         return None
                     leaks = gitleaks_repo(dest, deadline - time.monotonic())
+                    for f in leaks:
+                        if f.get("RuleID") == "private-key":
+                            f["_cert_beside"] = has_cert_beside(dest, f.get("File", ""))
                     if time.monotonic() > deadline:
                         return None
                     return repo, leaks, slop_signals(dest, repo["name"])
@@ -285,10 +307,15 @@ def scan_user(username: str, on_stage=lambda s: None) -> dict:
                 if repo["name"] not in results:
                     continue
                 _, leaks, stats = results[repo["name"]]
+                seen = set()
                 for f in leaks:
                     # Ignored findings are still redacted; they just don't count against anyone.
                     vault.add(f.get("Secret", ""))
                     vault.add(f.get("Match", ""))
+                    key = (f.get("File"), f.get("StartLine"), f.get("RuleID"))
+                    if key in seen:  # the same line found again in older commits
+                        continue
+                    seen.add(key)
                     private_findings.append({"repo": repo["name"], "rule": f.get("RuleID", "unknown"),
                                              "file": f.get("File", ""), "line": f.get("StartLine", 0),
                                              "commit": f.get("Commit", ""), "kind": classify(f)})
