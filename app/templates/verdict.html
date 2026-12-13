@@ -23,8 +23,8 @@
     {% if scan.avatar_url %}<img class="avatar" src="{{ scan.avatar_url }}" alt="" width="96" height="96">{% endif %}
     <div>
       <p class="verdict-name">{{ scan.display_name }} <span class="handle">@{{ scan.username }}</span></p>
-      <h1 class="verdict-word">{{ "NAUGHTY" if scan.verdict == "naughty" else "NICE" }}</h1>
-      <p class="score">Naughtiness {{ scan.score|s10 }}/10{% if r.secrets.total %} · <span class="secrets-exposed">{{ r.secrets.total }} exposed secret{{ "s" if r.secrets.total != 1 }}</span>{% endif %}</p>
+      <h1 class="verdict-word">{{ "NAUGHTY" if scan.verdict == "naughty" else "NICE" }} <span class="score-big">{{ scan.score|s10 }}</span><span class="score-of">/10</span></h1>
+      {% if r.secrets.total %}<p class="secrets-exposed">{{ r.secrets.total }} exposed secret{{ "s" if r.secrets.total != 1 }}</p>{% endif %}
       <p class="headline">{{ r.headline }}</p>
     </div>
   </header>
@@ -36,15 +36,14 @@
   <div id="card" class="share" data-share-url="{{ share.url }}" data-share-image="{{ share.image_path }}" data-share-filename="{{ share.filename }}">
     <textarea id="share-text" class="share-text" readonly rows="3" aria-label="Post text">{{ share.text }}</textarea>
     <div class="share-buttons">
-      <button type="button" class="share-native" data-share-action="native" hidden>Share</button>
+      <button type="button" class="share-native" data-share-action="native" hidden>Share on Social Media</button>
+      <a class="share-download share-letter" href="{{ share.image_path }}" download="{{ share.filename }}">Download Letter</a>
       <a class="share-x" href="{{ share.x_url }}" target="_blank" rel="noopener">Post on X</a>
-      <button type="button" class="share-copy-text" data-share-action="copy-text">Copy text</button>
-      <a class="share-download" href="{{ share.image_path }}" download="{{ share.filename }}">Download image</a>
     </div>
     <p class="share-status" role="status" aria-live="polite"></p>
   </div>
 
-  <nav class="actions">{% if owner_enabled %}<a class="owner-signin" href="/u/{{ scan.username }}/owner">This is me: details</a>{% endif %}<a href="/">Check someone</a></nav>
+  <nav class="actions">{% if owner_enabled %}<a class="owner-signin" href="/u/{{ scan.username }}/owner">Sign in to see your full report</a>{% endif %}<a href="/">Check again</a></nav>
   {% include "_counter.html" %}
 </article>
 

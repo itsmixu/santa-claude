@@ -32,14 +32,14 @@ def make_client(tmp_path, monkeypatch, **env):
 
 def test_disabled_without_credentials(tmp_path, monkeypatch):
     c = make_client(tmp_path, monkeypatch)
-    assert "This is me" not in c.get("/u/victim").text
+    assert "Sign in to see your full report" not in c.get("/u/victim").text
     r = c.get("/u/victim/owner", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/u/victim"
 
 
 def test_owner_sees_locations_others_never(tmp_path, monkeypatch):
     c = make_client(tmp_path, monkeypatch, GITHUB_OAUTH_MOCK="1")
-    assert "This is me" in c.get("/u/victim").text
+    assert "Sign in to see your full report" in c.get("/u/victim").text
     assert "src/bot.py" not in c.get("/u/victim").text and "src/bot.py" not in c.get("/u/victim.json").text
 
     c.get("/auth/github/login?user=victim&as=stranger")
