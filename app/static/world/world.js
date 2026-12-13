@@ -184,7 +184,7 @@ export function createWorld({ host, options = {} }) {
       const on = anchors[name]?.states?.includes(st);
       p.wrap.classList.toggle("is-active", !!on); p.el.classList.toggle("is-active", !!on);
       p.wrap.classList.toggle("is-kept", name === "landing-form" && !opt.docked && st === null); // the sign stays up while the camera moves
-      const docked = on && opt.docked;
+      const docked = on && opt.docked && !anchors[name]?.noDock;
       if (docked && p.el.parentNode !== dock) dock.append(p.el);
       if (!docked && p.el.parentNode !== p.wrap) p.wrap.append(p.el);
     }
@@ -259,6 +259,7 @@ export function createWorld({ host, options = {} }) {
   const clock = { t: 0 };
   function frame(now) {
     raf = requestAnimationFrame(frame);
+    if (opt.docked && theme && undockedState() !== lastUndocked) resize();
     if (!running) return;
     if (now - last < 1000 / opt.fps - 1) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now; clock.t += dt;
@@ -303,13 +304,16 @@ export function createWorld({ host, options = {} }) {
     else if (overDirty) { over.clear(); overDirty = false; }
   }
 
+  const undockedState = () => Object.values(anchors).some(a => a.noDock && a.states?.includes(state)); // CSS3D ignores view offsets
+  let lastUndocked = null;
   function resize() {
+    lastUndocked = undockedState();
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h); css.setSize(w, h); over.setSize(w, h);
     camera.aspect = w / h; camera.fov = opt.fov * (w / h < 0.8 ? 1.25 : 1);
     // docked: shift the frame so the camera's target sits in the top part the bottom sheet leaves free.
     // CSS3D ignores view offsets, which is fine because the active panel lives in the dock then.
-    if (opt.docked) camera.setViewOffset(w, h, 0, h * 0.24, w, h); else camera.clearViewOffset();
+    if (opt.docked && !undockedState()) camera.setViewOffset(w, h, 0, h * 0.24, w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     if (theme) {
       shots.landing = landingShot(); placeLookout();
@@ -320,6 +324,10 @@ export function createWorld({ host, options = {} }) {
     }
   }
   const ro = new ResizeObserver(resize); ro.observe(host);
+  // phones: the on-screen keyboard changes the visual viewport without always resizing the host
+  const vvFix = () => requestAnimationFrame(resize);
+  window.visualViewport?.addEventListener("resize", vvFix); window.visualViewport?.addEventListener("scroll", vvFix);
+  addEventListener("orientationchange", vvFix);
   const onVis = () => { running = !document.hidden && !paused; };
   document.addEventListener("visibilitychange", onVis);
 
@@ -357,7 +365,7 @@ export function createWorld({ host, options = {} }) {
   raf = requestAnimationFrame(frame);
 
   return {
-    setTheme, attach, detachAll, enterNear, goTo, scrub, setOptions, dispose, savePose, enterFromSaved,
+    resize, setTheme, attach, detachAll, enterNear, goTo, scrub, setOptions, dispose, savePose, enterFromSaved,
     emit: (evt, data) => interior?.on?.(evt, data, fire),
     douse: () => ext.torches?.douse(), ignite: o => ext.torches?.ignite(o),
     wrapOf: name => panels.get(name)?.wrap,

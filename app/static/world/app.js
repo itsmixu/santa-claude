@@ -22,7 +22,7 @@ const verdictUser = () => document.querySelector(".verdict .handle")?.textConten
 function readPage() {
   page = (document.body.className.match(/page-(\w+)/) || [])[1] || "index";
   STATE = STATES[page] ?? "landing";
-  BACKDROP = page === "owner"; // long, copyable text: the scene sits behind a normal scrolling page
+  BACKDROP = page === "owner" || (page === "verdict" && docked()); // long text (and the phone verdict): a normal scrolling page over the scene
 }
 
 function updateCounters(c) {
@@ -155,7 +155,7 @@ function setupPage() {
   if (cta && letter) { delete cta.dataset.anchor; letter.append(cta); }
   if (page === "verdict") roomBoard();
   bookSeq++;
-  if (page === "verdict") { const fresh = verdictUser() !== openedFor; world.emit(fresh ? "bookClose" : "bookOpenNow"); root.classList.toggle("book-closed", fresh); }
+  if (page === "verdict" && !BACKDROP) { const fresh = verdictUser() !== openedFor; world.emit(fresh ? "bookClose" : "bookOpenNow"); root.classList.toggle("book-closed", fresh); }
   else root.classList.remove("book-closed");
   const paper = $(".waiting"); // grab it now: CSS3D detaches it from the document until its first render
   if (!BACKDROP) document.querySelectorAll("[data-anchor]").forEach(el => { if (el.dataset.anchor !== "counter" && !(page === "index" && el.dataset.anchor === "leaderboard")) world.attach(el, el.dataset.anchor); });
@@ -306,6 +306,8 @@ async function boot() {
     if (s === "waiting") typer?.start();
   };
   addEventListener("resize", () => world.setOptions({ docked: docked() }));
+  // the on-screen keyboard can leave the page scrolled and the canvas short once it closes
+  document.addEventListener("focusout", e => { if (e.target.matches?.("input, textarea")) setTimeout(() => { if (!BACKDROP) scrollTo(0, 0); world?.resize?.(); }, 120); });
   document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); world.goTo(a.dataset.go); } });
   startNavigation();
 

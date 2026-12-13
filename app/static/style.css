@@ -16,7 +16,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { font: 17px/1.5 var(--body); color: var(--ink); background: var(--wood); min-height: 100vh; }
+body { font: 17px/1.5 var(--body); color: var(--ink); background: var(--wood); min-height: 100vh; min-height: 100dvh; }
 a { color: inherit; }
 
 /* ───────── page chrome: brass plates ───────── */
@@ -176,7 +176,7 @@ html.has-world.world-backdrop .sign-out button { background: var(--ink); box-sha
 html.has-world.world-backdrop .next a { background: var(--ink); padding: 6px 12px; box-shadow: 0 0 0 2px var(--brass); text-decoration: none; }
 html.has-world.world-backdrop main > .sign-out, html.has-world.world-backdrop main > .next { width: auto; justify-self: end; }
 #world { display: none; }
-html.has-world #world { display: block; position: fixed; inset: 0; overflow: hidden; }
+html.has-world #world { display: block; position: fixed; inset: 0 0 auto; height: 100vh; height: 100dvh; overflow: hidden; }
 #world .world-gl, #world .world-css, #world .world-over { position: absolute; inset: 0; }
 #world .world-css, #world .world-over { pointer-events: none; }
 .world-panel { opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
@@ -345,3 +345,32 @@ html.has-world body.page-verdict .world-panel .verdict-header .verdict-name, htm
 .world-panel .rb-all { font-size: 12px; }
 /* the pages appear only once the book has opened (app.js removes book-closed) */
 html.book-closed .world-panel.is-active { opacity: 0; visibility: hidden; transition: none; }
+
+/* score sits on the verdict line: NAUGHTY 9.2/10 */
+.verdict-word .score-big { font-size: 1.15em; margin-left: .18em; }
+.verdict-word .score-of { font-size: .42em; letter-spacing: 0; margin-left: .08em; opacity: .75; }
+.secrets-exposed { margin: 2px 0 0; font: 700 13px var(--body); color: var(--stamp); }
+.verdict-header .secrets-exposed { grid-column: 2; }
+html.has-world body.page-verdict .world-panel .verdict-header .verdict-word { padding-right: 0; }
+.world-panel .verdict .secrets-exposed { font-size: 11px; }
+
+/* share row: Share (primary), Download Letter (green, the GIFT mark's colour), Post on X (secondary) */
+.share-buttons .share-native { background: #8b4a22; color: #fff8ec; border-color: #fff8ec; box-shadow: 0 0 0 2px #8b4a22, 0 3px 0 2px #5a2d12; }
+.share-buttons .share-x { background: #fff8ec; color: #8b4a22; border-color: #8b4a22; box-shadow: 0 3px 0 #5a2d1266; }
+.share-buttons .share-letter { background: #2c6e57; color: #f4fbf6; border-color: #f4fbf6; box-shadow: 0 0 0 2px #2c6e57, 0 3px 0 2px #17402f; }
+.share-buttons a, .share-buttons button { white-space: nowrap; }
+html.has-world .verdict .share-text, html.has-world .verdict .share-text-label { display: none; }
+
+/* phones: the verdict is one scrolling column of paper over the scene */
+@media (max-width: 700px) {
+  html.has-world.world-backdrop body.page-verdict main { justify-items: stretch; padding: 16px 12px 40px; }
+  html.has-world.world-backdrop body.page-verdict main > * { width: 100%; }
+  html.has-world body.page-verdict .verdict { padding: 22px 18px; overflow-wrap: anywhere; }
+  html.has-world body.page-verdict .verdict-word { font-size: 34px; }
+  html.has-world body.page-verdict .verdict-header .verdict-name { padding-right: 110px; }
+  html.has-world body.page-verdict .stamp-decal { font-size: 30px; right: 0; top: 0; }
+  html.has-world body.page-verdict .share-buttons a, html.has-world body.page-verdict .share-buttons button { font-size: 14px; padding: 7px 13px; }
+  html.has-world body.page-verdict .actions a, html.has-world body.page-verdict .owner-signin { font-size: 14px; padding: 8px 14px; }
+  html.has-world body.page-verdict .roomboard { margin-top: 22px; padding: 0; background: none; box-shadow: none; }
+  html.has-world body.page-verdict .rb-row { font-size: 14px; }
+}

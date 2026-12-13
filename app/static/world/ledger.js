@@ -402,7 +402,7 @@ export const ledger = {
     const v3 = new THREE.Vector3(), q3 = new THREE.Quaternion(), e3 = new THREE.Euler(), up = new THREE.Vector3();
 
     const anchors = {
-      waiting: { pos: [TW.x, TW.y + 1.8, TW.z - 0.5], rot: [PAPER_TILT, 0, 0], width: PAPER.width, px: PAPER.px, states: ["waiting"], dynamic: true },
+      waiting: { pos: [TW.x, TW.y + 1.8, TW.z - 0.5], rot: [PAPER_TILT, 0, 0], width: PAPER.width, px: PAPER.px, states: ["waiting"], dynamic: true, noDock: true }, // phones too: the paper stays in the typewriter
       verdict: { pos: [0.55 - 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 400, states: ["verdict"], dynamic: true }, // printed on the left page
       evidence: { pos: [0.55 - 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 640, states: ["verdict"], dynamic: true }, // left page
       roomboard: { pos: [0.55 + 1.55, 0, 0], rot: [-0.42, 0, 0], width: 2.85, px: 400, states: ["verdict"], dynamic: true }, // printed on the right page
@@ -413,7 +413,7 @@ export const ledger = {
     return {
       group: g, overlay, anchors,
       shots: {
-        waiting: { pos: [-4.45, 4.55, 2.4], look: [-5.6, 2.85, -1.1] }, // three-quarter over the typewriter
+        waiting: { pos: [-4.45, 4.55, 2.4], look: [-5.6, 2.85, -1.1], dock: { pos: [-5.6, 3.95, 2.9], look: [-5.6, 2.75, -0.9] } }, // three-quarter over the typewriter; phones square on
         verdict: { pos: [0.55, 5.98, 1.91], look: [0.55, 3.7, -3.2], minAspect: 1.6, dock: { pos: [1.4, 6.3, 0.6], look: [1.1, 4.7, -3.8] } }, // square-on to the letter, leaderboard beside it
         card: { pos: [2.46, 3.98, 3.12], look: [3.55, 3.35, -0.72] }, // pulled back: the card holds the share block
         leaderboard: { pos: [0, 6.7, 3.6], look: [0, 6.25, -7.4] },

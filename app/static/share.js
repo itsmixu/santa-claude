@@ -30,7 +30,6 @@
     if (!box) return;
     const text = box.querySelector(".share-text")?.value || box.dataset.shareUrl;
     const action = btn.dataset.shareAction;
-    if (action === "copy-text") say(box, (await copy(text)) ? "Post text copied." : "Copy failed. Select the text and copy it.");
     if (action === "copy-link") say(box, (await copy(box.dataset.shareUrl)) ? "Link copied." : "Copy failed.");
     if (action === "native") {
       try {
