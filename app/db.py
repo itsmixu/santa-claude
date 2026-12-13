@@ -5,6 +5,8 @@ import threading
 import time
 from pathlib import Path
 
+from .demo import DEMO_USER
+
 DB_PATH = Path(os.environ.get("SANTA_DB", Path(__file__).resolve().parent.parent / "data" / "santa.db"))
 CACHE_SECONDS = 3600
 
@@ -129,7 +131,8 @@ def counters() -> dict:
 def leaderboard(limit: int = 15) -> dict:
     with connect() as c:
         rows = [dict(r) for r in c.execute(
-            "SELECT username, display_name, avatar_url, verdict, score, secrets_found FROM scans WHERE status='done'"
+            "SELECT username, display_name, avatar_url, verdict, score, secrets_found FROM scans "
+            "WHERE status='done' AND username != ?", (DEMO_USER,)
         )]
     from .demo import is_demo
     for r in rows:
@@ -166,16 +169,21 @@ def private_findings(username: str) -> list[dict]:
 
 
 _RANKED = ("SELECT username, display_name, avatar_url, verdict, score, secrets_found FROM scans "
-           "WHERE status='done' ORDER BY score DESC, finished_at ASC")
+           "WHERE status='done' AND username != ? ORDER BY score DESC, finished_at ASC")
 
 
 def ranked(limit: int, user: str | None = None) -> dict:
-    """Leaderboard ordered naughtiest first (rank 1 = most coal), plus one user's rank if asked."""
+    """Leaderboard ordered naughtiest first (rank 1 = most coal), plus one user's rank if asked.
+
+    The demo account is left out of entries, ranks and totals, except when the demo is the one asking."""
+    # "" matches no username, so the demo's own view ranks it among everyone.
+    hide = "" if (user or "").lower() == DEMO_USER else DEMO_USER
     with connect() as c:
-        rows = [dict(r) for r in c.execute(_RANKED + " LIMIT ?", (limit,))]
+        rows = [dict(r) for r in c.execute(_RANKED + " LIMIT ?", (hide, limit))]
         totals = dict(c.execute(
             "SELECT COUNT(*) AS judged, COALESCE(SUM(verdict='naughty'), 0) AS naughty, "
-            "COALESCE(SUM(verdict='nice'), 0) AS nice FROM scans WHERE status='done'").fetchone())
+            "COALESCE(SUM(verdict='nice'), 0) AS nice FROM scans WHERE status='done' AND username != ?",
+            (hide,)).fetchone())
         me = None
         if user:
             r = c.execute("SELECT username, display_name, avatar_url, verdict, score, secrets_found, finished_at "
@@ -183,8 +191,9 @@ def ranked(limit: int, user: str | None = None) -> dict:
             if r:
                 me = dict(r)
                 me["rank"] = 1 + c.execute(
-                    "SELECT COUNT(*) FROM scans WHERE status='done' AND (score > ? OR (score = ? AND finished_at < ?))",
-                    (me["score"], me["score"], me.pop("finished_at"))).fetchone()[0]
+                    "SELECT COUNT(*) FROM scans WHERE status='done' AND username != ? "
+                    "AND (score > ? OR (score = ? AND finished_at < ?))",
+                    (hide, me["score"], me["score"], me.pop("finished_at"))).fetchone()[0]
     from .demo import is_demo
     for i, r in enumerate(rows, 1):
         r["rank"] = i

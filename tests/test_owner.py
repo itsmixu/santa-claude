@@ -98,3 +98,25 @@ def test_demo_never_calls_github(monkeypatch):
     monkeypatch.setattr(scan, "github", lambda: (_ for _ in ()).throw(AssertionError("GitHub was called")))
     profile, repos = scan.fetch_profile_and_repos("Live-Demo")
     assert profile["name"] == "live-demo" and repos[0]["name"] == "plantbuddy"
+
+
+def test_live_demo_is_off_the_leaderboard_except_its_own_view(tmp_path, monkeypatch):
+    c = make_client(tmp_path, monkeypatch)
+    from app import db
+    for user, score in (("live-demo", 92), ("real-naughty", 70), ("real-nice", 20)):
+        db.queue_scan(user)
+        db.save_result(user, display_name=user, avatar_url="", verdict="naughty" if score >= 50 else "nice", score=score,
+                       result={"headline": "h", "letter": "l", "evidence": [], "secrets": {"total": 0, "by_type": {}},
+                               "repo_names": ["r"], "repos": []},
+                       secrets_found=0, secrets_kept=0, repos_scanned=1, private_findings=[])
+    d = c.get("/api/leaderboard?user=real-nice").json()
+    names = [e["username"] for e in d["entries"]]
+    assert "live-demo" not in names and [e["rank"] for e in d["entries"]] == list(range(1, len(names) + 1))
+    assert d["me"]["rank"] == names.index("real-nice") + 1
+    assert "live-demo" not in [r["username"] for r in d["naughty"] + d["nice"]]
+    assert d["totals"]["judged"] == len(names)
+    assert "@live-demo" not in c.get("/leaderboard").text
+    assert "/u/live-demo" not in c.get("/u/real-nice").text
+    own = c.get("/api/leaderboard?user=live-demo").json()
+    assert own["entries"][0]["username"] == "live-demo" and own["me"]["rank"] == 1
+    assert 'is-me"><span class="rb-rank">1</span><a class="rb-name" href="/u/live-demo"' in c.get("/u/live-demo").text
