@@ -44,3 +44,14 @@ def test_card_cache_follows_rescan(tmp_path, monkeypatch):
 def test_score_out_of_ten():
     from app.db import score10
     assert [score10(s) for s in (92, 5, 0, 100, None)] == ["9.2", "0.5", "0.0", "10.0", "0.0"]
+
+
+def test_post_text_is_first_person_and_short():
+    from app import share
+    s = {"username": "jinglebell-dev", "verdict": "nice", "score": 24, "finished_at": 1,
+         "result": {"headline": "Tidy commits, one chatty Step 1 comment here", "secrets": {"total": 0}}}
+    t = share.share_info(s, None)["text"]
+    assert t.startswith('Santa Claude put my GitHub on the NICE list: 2.4/10 naughty. "Tidy commits')
+    assert t.endswith("Are you naughty or nice? Find out: https://verycoolproject.com/u/jinglebell-dev") and len(t) <= 280
+    d = share.share_info({**s, "username": "live-demo", "verdict": "naughty", "score": 92}, None)["text"]
+    assert d.startswith("Santa Claude put @live-demo's GitHub on the NAUGHTY list: 9.2/10.")

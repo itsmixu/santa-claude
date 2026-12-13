@@ -12,17 +12,13 @@ def share_info(scan: dict, viewer: str | None) -> dict:
     word = "NAUGHTY" if scan.get("verdict") == "naughty" else "NICE"
     score, headline = scan.get("score") or 0, (r.get("headline") or "").strip().rstrip(".")
     url = f"{PUBLIC_URL}/u/{user}"
-    own = viewer == user and not demo.is_demo(user)
-    if word == "NICE":
-        lead = (f"Santa Claude audited my GitHub and I'm on the NICE list (naughtiness {score10(score)}/10)" if own
-                else f"Santa Claude audited @{user}'s GitHub: NICE list (naughtiness {score10(score)}/10)")
-        tail = "Are you naughty or nice?"
-    else:
-        lead = (f"Santa Claude audited my GitHub and I'm on the NAUGHTY list (naughtiness {score10(score)}/10)" if own
-                else f"Santa Claude audited @{user}'s GitHub: NAUGHTY list (naughtiness {score10(score)}/10)")
-        tail = "Check yours before he checks it twice:"
-    body = f'{lead}: "{headline}".' if headline else f"{lead}."
-    post = f"{body} {tail}"
+    # The sharer is normally the developer, so the post speaks as them; live-demo isn't anyone's GitHub.
+    whose = f"@{user}'s" if demo.is_demo(user) else "my"
+    grade = f"{score10(score)}/10" + (" naughty" if word == "NICE" else "")
+    post = f"Santa Claude put {whose} GitHub on the {word} list: {grade}."
+    if headline:
+        post += f' "{headline}"'
+    post += " Are you naughty or nice? Find out:"
     from .card import CARD_VERSION
     v = f"{int(scan.get('finished_at') or 0)}{CARD_VERSION}"
     return {
