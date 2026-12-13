@@ -235,7 +235,6 @@ html.has-world .page-verdict .verdict-header, html.has-world body.page-verdict .
 .roomboard { margin-top: 26px; background: var(--card); padding: 18px 20px 16px; box-shadow: 0 2px 0 #d8cca8, 0 10px 24px #0005;
   background-image: linear-gradient(var(--stamp) 0 0); background-size: 100% 2px; background-position: 0 52px; background-repeat: no-repeat; }
 .roomboard h2 { font: 400 24px/1.1 var(--type); margin: 0; }
-.rb-sub { font-size: 13px; color: var(--carbon); margin: 12px 0 8px; }
 .roomboard ol { list-style: none; margin: 0 0 10px; padding: 0; }
 .rb-row { display: grid; grid-template-columns: 2.2em 1fr auto 2.4em; gap: 6px; align-items: baseline; padding: 4px 6px; font-size: 15px; border-bottom: 1px solid #7fa3c455; }
 .rb-row.is-me { background: #b08d5740; outline: 2px solid var(--ink); font-weight: 700; }
@@ -289,7 +288,6 @@ body.page-index .board-nav { display: none; }
 .world-panel .verdict { font-size: 19px; }
 .world-panel .roomboard { padding: 30px 34px; background-color: var(--paper); box-shadow: 0 2px 0 #c9b98e, 0 14px 30px #0006; background-position: 0 74px; }
 .world-panel .roomboard h2 { font-size: 40px; }
-.world-panel .rb-sub { font-size: 17px; margin: 18px 0 12px; }
 .world-panel .rb-row { font-size: 21px; padding: 7px 8px; }
 .world-panel .rb-verdict { font-size: 15px; }
 .world-panel .rb-all { font-size: 18px; }
@@ -339,7 +337,6 @@ html.has-world body.page-verdict .world-panel .verdict-header .verdict-name, htm
 .world-panel .verdict .secrets-counter { font-size: 11px; margin-top: 8px; }
 .world-panel .roomboard { padding: 26px 26px 20px; background-image: linear-gradient(var(--stamp) 0 0); background-size: calc(100% - 52px) 2px; background-position: 26px 62px; background-repeat: no-repeat; }
 .world-panel .roomboard h2 { font-size: 26px; }
-.world-panel .rb-sub { font-size: 12px; margin: 16px 0 8px; }
 .world-panel .rb-row { font-size: 14px; padding: 4px 6px; }
 .world-panel .rb-verdict { font-size: 11px; }
 .world-panel .rb-all { font-size: 12px; }
@@ -374,3 +371,7 @@ html.has-world .verdict .share-text, html.has-world .verdict .share-text-label {
   html.has-world body.page-verdict .roomboard { margin-top: 22px; padding: 0; background: none; box-shadow: none; }
   html.has-world body.page-verdict .rb-row { font-size: 14px; }
 }
+
+/* no "You are #N" line: the rows start under the heading rule */
+.roomboard h2 + ol { margin-top: 14px; }
+.world-panel .roomboard h2 + ol { margin-top: 24px; }

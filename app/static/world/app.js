@@ -124,7 +124,6 @@ async function fillBoard() {
     const rows = (d.entries || []).map(e => boardRow(e, e.username === user));
     if (d.me && !(d.entries || []).some(e => e.username === user)) rows.push(`<li class="rb-gap">…</li>`, boardRow(d.me, true));
     box.querySelector("ol").innerHTML = rows.join("");
-    box.querySelector(".rb-sub").textContent = d.me ? `You are #${d.me.rank} of ${d.totals?.judged ?? "?"} · naughtiest first` : "Naughtiest first";
     updateCounters(d.counters);
   } catch { /* keep the last rows */ }
 }
