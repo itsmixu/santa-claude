@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from .auth import PUBLIC_URL
 from .db import score10
 from .redact import Vault, clean_obj
 
@@ -202,7 +203,7 @@ def render(scan: dict, secrets_seen: int = 0) -> bytes:
     plate_txt = f"Secrets Santa saw: {secrets_seen}"
     pw = text_w(d, plate_txt, plate_f) + 32
     px, py = W - m - 40 - pw, H - m - 66
-    url_f, url_l = fit(d, f"verycoolproject.com/u/{p['username']}", BODY, int(px - (m + 40) - 24), 26, 16, 1)
+    url_f, url_l = fit(d, f"{PUBLIC_URL.split('//', 1)[-1]}/u/{p['username']}", BODY, int(px - (m + 40) - 24), 26, 16, 1)
     d.text((m + 40, H - m - 58 + (26 - url_f.size) // 2), url_l[0], font=url_f, fill=CARBON)
     d.rectangle([px, py, px + pw, py + 40], fill=BRASS)
     d.text((px + 16, py + 20), plate_txt, font=plate_f, fill=INK, anchor="lm")

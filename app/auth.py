@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 
 import httpx
 
-PUBLIC_URL = os.environ.get("PUBLIC_URL", "https://verycoolproject.com").rstrip("/")
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "https://santa.mikohur.me").rstrip("/")
 CLIENT_ID = os.environ.get("GITHUB_OAUTH_CLIENT_ID", "")
 CLIENT_SECRET = os.environ.get("GITHUB_OAUTH_CLIENT_SECRET", "")
 SESSION_SECRET = os.environ.get("SESSION_SECRET", "")

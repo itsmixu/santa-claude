@@ -1,6 +1,6 @@
 # Santa Claude's Naughty List
 
-Live at **https://verycoolproject.com**. Built at the 1Password x Grok Bot "Santa's Agenthon",
+Live at **https://santa.mikohur.me**. Built at the 1Password x Grok Bot "Santa's Agenthon",
 San Francisco, 12 December 2026.
 
 ![The landing page: snow falling on a night scene with a sign asking Naughty or nice?](docs/landing.gif)

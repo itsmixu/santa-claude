@@ -21,9 +21,9 @@ def test_card_png_and_meta_tags(tmp_path, monkeypatch):
 
     assert c.head("/u/victim").status_code == 200
     html = c.get("/u/victim").text
-    for tag in ('property="og:image" content="https://verycoolproject.com/u/victim/card.png?v=',
+    for tag in ('property="og:image" content="https://santa.mikohur.me/u/victim/card.png?v=',
                 'name="twitter:card" content="summary_large_image"',
-                'property="og:url" content="https://verycoolproject.com/u/victim"',
+                'property="og:url" content="https://santa.mikohur.me/u/victim"',
                 "https://x.com/intent/post?", "Download Letter"):
         assert tag in html, tag
     assert "src/bot.py" not in html  # locations stay owner-only
@@ -52,7 +52,7 @@ def test_post_text_is_first_person_and_short():
          "result": {"headline": "Tidy commits, one chatty Step 1 comment here", "secrets": {"total": 0}}}
     t = share.share_info(s, None)["text"]
     assert t.startswith('Santa Claude put my GitHub on the NICE list: 2.4/10 naughty. "Tidy commits')
-    assert t.endswith("Are you naughty or nice? Find out: https://verycoolproject.com") and len(t) <= 280
+    assert t.endswith("Are you naughty or nice? Find out: https://santa.mikohur.me") and len(t) <= 280
     d = share.share_info({**s, "username": "live-demo", "verdict": "naughty", "score": 92}, None)["text"]
     assert d.startswith("Santa Claude put @live-demo's GitHub on the NAUGHTY list: 9.2/10.")
 
@@ -61,7 +61,7 @@ def test_landing_has_link_preview(tmp_path, monkeypatch):
     from tests.test_owner import make_client
     c = make_client(tmp_path, monkeypatch)
     html = c.get("/").text
-    assert 'og:image" content="https://verycoolproject.com/og/landing.jpg"' in html and "summary_large_image" in html
+    assert 'og:image" content="https://santa.mikohur.me/og/landing.jpg"' in html and "summary_large_image" in html
     assert c.head("/").status_code == 200
     r = c.get("/og/landing.jpg")
     assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
